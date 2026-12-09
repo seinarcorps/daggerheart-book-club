@@ -370,7 +370,7 @@
           <span id="count-pcs" class="ml-auto text-[11px] font-mono text-mist/70">3</span>
         </button>
 
-        <button type="button" data-view="npcs" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-left nav-active">
+        <button type="button" data-view="npcs" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-left nav-inactive">
           <span class="text-brassLight text-base leading-none">◈</span>
           <span>NPCs</span>
           <span id="count-npcs" class="ml-auto text-[11px] font-mono text-mist/70">7</span>
@@ -402,7 +402,7 @@
         <!-- Chronicle Heading -->
         <div class="pt-4 px-2.5 py-1 text-[10px] font-mono uppercase tracking-widest text-brass/80">Chronicle</div>
 
-        <button type="button" data-view="sessions" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-left nav-inactive">
+        <button type="button" data-view="sessions" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-left nav-active">
           <span class="text-hexTeal text-base leading-none">✎</span>
           <span>Session Logs</span>
           <span id="count-sessions" class="ml-auto text-[11px] font-mono text-mist/70">1</span>
@@ -431,280 +431,7 @@
     </aside>
 
     <!-- ==================== MAIN CONTENT AREA ==================== -->
-    <main id="mainContent" class="flex-1 min-w-0 p-4 sm:p-6 pb-24 lg:pb-8 overflow-y-auto">
-          <div class="max-w-7xl mx-auto space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <h2 class="font-serif text-2xl font-bold text-brassLight">NPCs</h2>
-              <button type="button" data-quick-add="npc" class="px-3.5 py-1.5 rounded-lg bg-hexTeal/20 border border-hexTeal/45 text-hexTeal text-xs font-semibold hover:bg-hexTeal/30 transition">
-                + Add NPC
-              </button>
-            </div>
-
-            
-          <div class="bg-slateDeep/80 arcane-border rounded-xl p-2.5 flex flex-wrap items-center gap-2">
-            <div class="relative flex-1 min-w-[180px]">
-              <input type="text" data-cat-search="npc" value="" placeholder="Filter npc entries..." autocomplete="off" class="w-full bg-obsidian arcane-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-parchment placeholder-mist/60 focus:outline-none focus:border-hexTeal">
-              <svg class="w-3.5 h-3.5 text-mist/70 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.25 5.25a7.5 7.5 0 0011.4 11.4z"></path>
-              </svg>
-            </div>
-
-            
-              <select data-cat-status="npc" aria-label="Filter by status" class="bg-obsidian arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal">
-                <option value="all" selected="">All Statuses</option>
-                <option value="Active">Active</option><option value="Deceased">Deceased</option><option value="Missing">Missing</option><option value="Mystery">Mystery</option>
-              </select>
-
-            
-              <select data-cat-parent="npc" aria-label="Filter by group or region" class="bg-obsidian arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal">
-                <option value="all" selected="">All Affiliations</option>
-                <option value="loc-faenic">Faenic</option><option value="loc-canyon-village">Harlow's Canyon Village</option><option value="fac-tetra">House Tetra (House of Spirits)</option><option value="pc-obydiah">Obydiah von Feanic</option><option value="fac-council">The Rebel Council</option>
-                <option value="__none__">None / Unassigned</option>
-              </select>
-
-            <div class="flex items-center gap-1.5 ml-auto">
-              <select data-cat-sort="npc" aria-label="Sort entries" class="bg-obsidian arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal">
-                <option value="alpha" selected="">Sort: Alphabetical</option>
-                <option value="created">Sort: Date Added</option>
-                <option value="updated">Sort: Date Modified</option>
-              </select>
-
-              <button type="button" data-cat-dir="npc" title="Toggle sort order" class="px-2.5 py-1.5 rounded-lg bg-obsidian arcane-border text-xs font-medium text-mist hover:text-brassLight hover:border-brass/50 transition shrink-0">
-                ↑ A–Z
-              </button>
-
-              
-            </div>
-          </div>
-        
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              <!-- Left List Pane -->
-              <div class="lg:col-span-4 bg-slateDeep/90 arcane-border rounded-2xl p-3 space-y-1.5 shadow-xl">
-                
-                  <div class="space-y-1 pb-2 last:pb-0">
-                    
-                    <div class="flex items-center justify-between gap-2 px-2 py-1">
-                      <button type="button" data-jump="loc-faenic" title="Open Faenic" class="group inline-flex items-center gap-1.5 min-w-0 text-left text-[11px] font-mono uppercase tracking-wider text-brassLight/90 hover:text-hexTeal transition">
-                        <span class="text-hexTeal shrink-0">⌖</span>
-                        <span class="truncate font-semibold">Faenic</span>
-                        <span class="opacity-0 group-hover:opacity-100 text-[10px] text-hexTeal transition shrink-0">↗</span>
-                      </button>
-                      <span class="text-[10px] font-mono text-mist/60 shrink-0">1</span>
-                    </div>
-                    <div class="ml-2.5 pl-2 border-l border-brass/25 space-y-1">
-                      
-          <button type="button" data-select-entry="npc-faenick" style="padding-left: 26px" class="w-full text-left pr-3 py-2.5 rounded-xl border transition flex items-start justify-between gap-2 bg-slateCard border-brassLight/60 shadow-md">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-brass/65 text-xs font-mono shrink-0">↳</span>
-                <span class="text-sm font-semibold truncate text-brassLight">Faenick von Faenick</span>
-              </div>
-              <div class="text-[11px] font-mono text-mist/80 truncate mt-0.5">Founder of Faenic • Faint Divinity</div>
-            </div>
-            <div class="shrink-0 mt-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-amber-500/15 text-amber-300 border-amber-500/35">Mystery</span></div>
-          </button>
-                    </div>
-                  </div>
-                  <div class="space-y-1 pb-2 last:pb-0">
-                    
-                    <div class="flex items-center justify-between gap-2 px-2 py-1">
-                      <button type="button" data-jump="loc-canyon-village" title="Open Harlow's Canyon Village" class="group inline-flex items-center gap-1.5 min-w-0 text-left text-[11px] font-mono uppercase tracking-wider text-brassLight/90 hover:text-hexTeal transition">
-                        <span class="text-hexTeal shrink-0">⌖</span>
-                        <span class="truncate font-semibold">Harlow's Canyon Village</span>
-                        <span class="opacity-0 group-hover:opacity-100 text-[10px] text-hexTeal transition shrink-0">↗</span>
-                      </button>
-                      <span class="text-[10px] font-mono text-mist/60 shrink-0">2</span>
-                    </div>
-                    <div class="ml-2.5 pl-2 border-l border-brass/25 space-y-1">
-                      
-          <button type="button" data-select-entry="npc-ban" style="padding-left: 26px" class="w-full text-left pr-3 py-2.5 rounded-xl border transition flex items-start justify-between gap-2 bg-obsidian/45 border-transparent hover:bg-white/5 hover:border-brass/25">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-brass/65 text-xs font-mono shrink-0">↳</span>
-                <span class="text-sm font-semibold truncate text-parchment">Ban</span>
-              </div>
-              <div class="text-[11px] font-mono text-mist/80 truncate mt-0.5">Harlow's Childhood Friend</div>
-            </div>
-            <div class="shrink-0 mt-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-sky-500/15 text-sky-300 border-sky-500/35">Missing</span></div>
-          </button>
-          <button type="button" data-select-entry="npc-qwarl" style="padding-left: 26px" class="w-full text-left pr-3 py-2.5 rounded-xl border transition flex items-start justify-between gap-2 bg-obsidian/45 border-transparent hover:bg-white/5 hover:border-brass/25">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-brass/65 text-xs font-mono shrink-0">↳</span>
-                <span class="text-sm font-semibold truncate text-parchment">Old Lady Qwarl</span>
-              </div>
-              <div class="text-[11px] font-mono text-mist/80 truncate mt-0.5">Revered Elder of Harlow's Village</div>
-            </div>
-            <div class="shrink-0 mt-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-rose-500/15 text-rose-300 border-rose-500/35">Deceased</span></div>
-          </button>
-                    </div>
-                  </div>
-                  <div class="space-y-1 pb-2 last:pb-0">
-                    
-                    <div class="flex items-center justify-between gap-2 px-2 py-1">
-                      <button type="button" data-jump="fac-tetra" title="Open House Tetra (House of Spirits)" class="group inline-flex items-center gap-1.5 min-w-0 text-left text-[11px] font-mono uppercase tracking-wider text-brassLight/90 hover:text-hexTeal transition">
-                        <span class="text-purple-400 shrink-0">❖</span>
-                        <span class="truncate font-semibold">House Tetra (House of Spirits)</span>
-                        <span class="opacity-0 group-hover:opacity-100 text-[10px] text-hexTeal transition shrink-0">↗</span>
-                      </button>
-                      <span class="text-[10px] font-mono text-mist/60 shrink-0">1</span>
-                    </div>
-                    <div class="ml-2.5 pl-2 border-l border-brass/25 space-y-1">
-                      
-          <button type="button" data-select-entry="npc-fourth-house-mage" style="padding-left: 26px" class="w-full text-left pr-3 py-2.5 rounded-xl border transition flex items-start justify-between gap-2 bg-obsidian/45 border-transparent hover:bg-white/5 hover:border-brass/25">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-brass/65 text-xs font-mono shrink-0">↳</span>
-                <span class="text-sm font-semibold truncate text-parchment">Fourth House Spirit Mage</span>
-              </div>
-              <div class="text-[11px] font-mono text-mist/80 truncate mt-0.5">House Tetra Ritualist</div>
-            </div>
-            <div class="shrink-0 mt-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-amber-500/15 text-amber-300 border-amber-500/35">Mystery</span></div>
-          </button>
-                    </div>
-                  </div>
-                  <div class="space-y-1 pb-2 last:pb-0">
-                    
-                    <div class="flex items-center justify-between gap-2 px-2 py-1">
-                      <button type="button" data-jump="pc-obydiah" title="Open Obydiah von Feanic" class="group inline-flex items-center gap-1.5 min-w-0 text-left text-[11px] font-mono uppercase tracking-wider text-brassLight/90 hover:text-hexTeal transition">
-                        <span class="text-hexCyan shrink-0">⚔</span>
-                        <span class="truncate font-semibold">Obydiah von Feanic</span>
-                        <span class="opacity-0 group-hover:opacity-100 text-[10px] text-hexTeal transition shrink-0">↗</span>
-                      </button>
-                      <span class="text-[10px] font-mono text-mist/60 shrink-0">1</span>
-                    </div>
-                    <div class="ml-2.5 pl-2 border-l border-brass/25 space-y-1">
-                      
-          <button type="button" data-select-entry="npc-redhawk" style="padding-left: 26px" class="w-full text-left pr-3 py-2.5 rounded-xl border transition flex items-start justify-between gap-2 bg-obsidian/45 border-transparent hover:bg-white/5 hover:border-brass/25">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-brass/65 text-xs font-mono shrink-0">↳</span>
-                <span class="text-sm font-semibold truncate text-parchment">Redhawk</span>
-              </div>
-              <div class="text-[11px] font-mono text-mist/80 truncate mt-0.5">Beastbound Strixwolf Companion</div>
-            </div>
-            <div class="shrink-0 mt-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-emerald-500/15 text-emerald-300 border-emerald-500/35">Active</span></div>
-          </button>
-                    </div>
-                  </div>
-                  <div class="space-y-1 pb-2 last:pb-0">
-                    
-                    <div class="flex items-center justify-between gap-2 px-2 py-1">
-                      <button type="button" data-jump="fac-council" title="Open The Rebel Council" class="group inline-flex items-center gap-1.5 min-w-0 text-left text-[11px] font-mono uppercase tracking-wider text-brassLight/90 hover:text-hexTeal transition">
-                        <span class="text-purple-400 shrink-0">❖</span>
-                        <span class="truncate font-semibold">The Rebel Council</span>
-                        <span class="opacity-0 group-hover:opacity-100 text-[10px] text-hexTeal transition shrink-0">↗</span>
-                      </button>
-                      <span class="text-[10px] font-mono text-mist/60 shrink-0">1</span>
-                    </div>
-                    <div class="ml-2.5 pl-2 border-l border-brass/25 space-y-1">
-                      
-          <button type="button" data-select-entry="npc-old-lion" style="padding-left: 26px" class="w-full text-left pr-3 py-2.5 rounded-xl border transition flex items-start justify-between gap-2 bg-obsidian/45 border-transparent hover:bg-white/5 hover:border-brass/25">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-brass/65 text-xs font-mono shrink-0">↳</span>
-                <span class="text-sm font-semibold truncate text-parchment">The Old Lion</span>
-              </div>
-              <div class="text-[11px] font-mono text-mist/80 truncate mt-0.5">Rebel General &amp; Head of the New Empire</div>
-            </div>
-            <div class="shrink-0 mt-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-emerald-500/15 text-emerald-300 border-emerald-500/35">Active</span></div>
-          </button>
-                    </div>
-                  </div>
-                  <div class="space-y-1 pb-2 last:pb-0">
-                    
-                    <div class="flex items-center justify-between gap-2 px-2 py-1">
-                      <span class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-mist/80">
-                        <span>◈</span>
-                        <span class="font-semibold">Unaffiliated</span>
-                      </span>
-                      <span class="text-[10px] font-mono text-mist/60 shrink-0">1</span>
-                    </div>
-                    <div class="ml-2.5 pl-2 border-l border-brass/25 space-y-1">
-                      
-          <button type="button" data-select-entry="npc-antlered-raider" style="padding-left: 26px" class="w-full text-left pr-3 py-2.5 rounded-xl border transition flex items-start justify-between gap-2 bg-obsidian/45 border-transparent hover:bg-white/5 hover:border-brass/25">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-brass/65 text-xs font-mono shrink-0">↳</span>
-                <span class="text-sm font-semibold truncate text-parchment">Antlered Raider Captain</span>
-              </div>
-              <div class="text-[11px] font-mono text-mist/80 truncate mt-0.5">Outsider Commander in Deer-Skull Helm</div>
-            </div>
-            <div class="shrink-0 mt-0.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-amber-500/15 text-amber-300 border-amber-500/35">Mystery</span></div>
-          </button>
-                    </div>
-                  </div>
-              </div>
-
-              <!-- Right Detail Inspector Pane -->
-              <div class="lg:col-span-8">
-                
-          <article class="bg-slateDeep/90 arcane-border-strong rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xl">
-            <!-- Header Row -->
-            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-brass/20 pb-4">
-              <div class="space-y-1.5 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono border bg-brass/15 text-brassLight border-brass/35">
-                    ◈ NPC
-                  </span>
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-mono border bg-amber-500/15 text-amber-300 border-amber-500/35">Mystery</span>
-                  
-                    <button type="button" data-jump="loc-faenic" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-obsidian/80 border border-brass/25 text-mist hover:text-hexTeal hover:border-hexTeal/50 transition">
-                      <span>Affiliation:</span>
-                      <span class="text-parchment">Faenic</span>
-                    </button>
-                </div>
-                <h3 class="font-serif text-2xl font-bold text-brassLight">Faenick von Faenick</h3>
-                <p class="text-xs font-mono text-mist">Founder of Faenic • Faint Divinity</p>
-                
-              </div>
-
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" data-toggle-pin="npc-faenick" title="Pin to sidebar" class="px-2.5 py-1.5 rounded-lg bg-obsidian/80 arcane-border text-xs font-medium transition text-mist hover:text-brassLight">
-                  ☆ Pin
-                </button>
-                <button type="button" data-edit-entry="npc-faenick" class="px-3 py-1.5 rounded-lg bg-obsidian/80 arcane-border text-xs font-semibold text-hexTeal hover:border-hexTeal/60 transition">
-                  Edit
-                </button>
-              </div>
-            </div>
-
-            <!-- Main Description / Lore -->
-            <div class="md-prose text-sm"><p>The elusive Celestial (Faint Divinity) who founded <strong><button type="button" class="wiki-link" data-wikilink="loc-faenic">Faenic</button></strong> and authored <em>The Book of Faenick</em>. A prominent statue in the center of town depicts him as a winged human holding his famous holy book. Many locals revere his teachings, and a vast share of the town—including <strong><button type="button" class="wiki-link" data-wikilink="pc-obydiah">Obydiah von Feanic</button></strong>—descends directly from him.</p></div>
-
-            <!-- Notes / Open Questions -->
-            
-              <div class="p-4 rounded-xl bg-obsidian/55 border border-brass/20 space-y-1.5">
-                <div class="text-[11px] font-mono uppercase tracking-widest text-brass/90">Journal Notes</div>
-                <div class="md-prose text-xs"><p>Grandfather (or great-grandfather) to Obydiah; whereabouts unknown.</p></div>
-              </div>
-
-            <!-- Artwork Gallery -->
-            
-
-            <!-- Connected Entries -->
-            
-              <div class="pt-2 border-t border-brass/15 space-y-2">
-                <div class="text-[11px] font-mono uppercase tracking-widest text-mist">Connected Entries</div>
-                <div class="flex flex-wrap gap-2">
-                  
-                      <button type="button" data-jump="pc-obydiah" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian/80 arcane-border text-xs text-parchment hover:border-brassLight/60 hover:text-brassLight transition">
-                        <span class="text-hexCyan">⚔</span>
-                        <span>Obydiah von Feanic</span>
-                      </button>
-                      <button type="button" data-jump="loc-faenic" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian/80 arcane-border text-xs text-parchment hover:border-brassLight/60 hover:text-brassLight transition">
-                        <span class="text-hexTeal">⌖</span>
-                        <span>Faenic</span>
-                      </button>
-                </div>
-              </div>
-          </article>
-        
-              </div>
-            </div>
-          </div>
-        </main>
+    <main id="mainContent" class="flex-1 min-w-0 p-4 sm:p-6 pb-24 lg:pb-8 overflow-y-auto"></main>
   </div>
 
   <!-- ==================== MOBILE BOTTOM QUICK-SWITCH BAR ==================== -->
@@ -712,7 +439,7 @@
     <button type="button" data-view="pcs" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono px-2 py-1 rounded text-mist">
       <span class="text-sm">⚔</span><span>PCs</span>
     </button>
-    <button type="button" data-view="npcs" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono px-2 py-1 rounded text-brassLight">
+    <button type="button" data-view="npcs" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono px-2 py-1 rounded text-mist">
       <span class="text-sm">◈</span><span>NPCs</span>
     </button>
     <button type="button" data-view="locations" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono text-mist px-2 py-1 rounded">
@@ -721,7 +448,7 @@
     <button type="button" data-view="lore" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono text-mist px-2 py-1 rounded">
       <span class="text-sm">✦</span><span>Lore</span>
     </button>
-    <button type="button" data-view="sessions" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono text-mist px-2 py-1 rounded">
+    <button type="button" data-view="sessions" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono text-brassLight px-2 py-1 rounded">
       <span class="text-sm">✎</span><span>Logs</span>
     </button>
     <button type="button" data-view="map" class="mobile-nav-btn flex flex-col items-center text-[10px] font-mono text-mist px-2 py-1 rounded">
@@ -730,7 +457,7 @@
   </nav>
 
   <!-- ==================== MODAL: CREATE / EDIT ENTRY ==================== -->
-  <div id="entryModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+  <div id="entryModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
     <div class="bg-slateDeep arcane-border-strong rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between px-5 py-4 border-b border-brass/20 bg-obsidian/60">
         <h3 id="entryModalTitle" class="font-serif text-lg font-bold text-brassLight">New NPC</h3>
@@ -765,10 +492,10 @@
           <div id="entryStatusField" class="">
             <label id="labelEntryStatus" for="entryStatus" class="block text-[11px] font-mono uppercase tracking-wider text-mist mb-1">Status / Disposition</label>
             <input id="entryStatus" type="text" placeholder="e.g., Allied, Suspicious, Missing, Deceased" class="w-full bg-obsidian arcane-border rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-hexTeal">
-          </div>
-          <div>
-            <label id="labelEntryParent" for="entryParent" class="block text-[11px] font-mono uppercase tracking-wider text-mist mb-1">Affiliation / Home</label>
-            <select id="entryParent" class="w-full bg-obsidian arcane-border rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-hexTeal"><option value="">None (Unaffiliated)</option><option value="pc-harlow">Harlow (PC)</option><option value="pc-sid">Sid (PC)</option><option value="pc-obydiah">Obydiah von Feanic (PC)</option><option value="fac-wardens">The Free Wardens (Faction)</option><option value="fac-council">The Rebel Council (Faction)</option><option value="fac-houses">The Five Great Houses (Faction)</option><option value="fac-primus">House Primus (Faction)</option><option value="fac-secondus">House Secondus (House of Flesh) (Faction)</option><option value="fac-tertius">House Tertius (House of Bone) (Faction)</option><option value="fac-tetra">House Tetra (House of Spirits) (Faction)</option><option value="fac-pentus">House Pentus (Faction)</option><option value="fac-caldera-keepers">The Caldera-Keepers (Faction)</option><option value="loc-empire">The Empire of the Five Houses (Location)</option><option value="loc-sablewood">The Sablewood (Location)</option><option value="loc-faenic">Faenic (Location)</option><option value="loc-caldera">Cragglerock Caldera (Location)</option><option value="loc-canyon-village">Harlow's Canyon Village (Location)</option></select>
+              <button type="button" class="rte-btn rte-btn-link" data-wikilink-picker-btn="entrySummary" title="Insert a [[WikiLink]] to an existing entry (or type [[)">[[Link]] ▾</button>
+              <button type="button" class="rte-btn ml-auto text-[11px]" data-rte-target="entrySummary" data-rte-cmd="clear" title="Clear Formatting">Clear</button>
+            </div>
+            <div id="entrySummary" contenteditable="true" data-rte="true" data-wikilink-autocomplete="true" data-placeholder="Appearance, demeanor, and what the party knows... Wrap names in [[Double Brackets]] to link." class="rte-editor w-full px-3 py-2.5 text-sm font-sans min-h-[140px] max-h-[320px] overflow-y-auto" style="min-height: 140px;"></div>
           </div>
         </div>
 
@@ -1033,51 +760,11 @@
   </div>
 
   <!-- ==================== FLOATING WIKILINK PICKER & AUTOCOMPLETE ==================== -->
-  <div id="wikiLinkPicker" style="z-index: 60; left: 998px; top: 526px;" class="fixed w-72 max-w-[calc(100vw-1.5rem)] bg-slateDeep arcane-border-strong rounded-xl shadow-2xl overflow-hidden flex flex-col">
+  <div id="wikiLinkPicker" style="z-index: 60;" class="hidden fixed w-72 max-w-[calc(100vw-1.5rem)] bg-slateDeep arcane-border-strong rounded-xl shadow-2xl overflow-hidden flex flex-col">
     <div id="wikiLinkPickerSearchWrap" class="p-2 border-b border-brass/20 bg-obsidian/80 hidden">
       <input id="wikiLinkPickerSearch" type="text" autocomplete="off" placeholder="Search entries to link..." class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment placeholder-mist/60 focus:outline-none focus:border-hexTeal">
     </div>
-    <div id="wikiLinkPickerList" class="max-h-60 overflow-y-auto divide-y divide-brass/10">
-            <button type="button" data-wl-pick-idx="0" class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition bg-slateCard border-l-2 border-hexTeal">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-hexCyan text-sm shrink-0">⚔</span>
-                <div class="min-w-0">
-                  <div class="text-xs font-medium truncate text-brassLight">Harlow</div>
-                  <div class="text-[10px] text-mist/75 truncate">Seraph • Protector of the Pond Stones</div>
-                </div>
-              </div>
-              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono border shrink-0 bg-hexCyan/15 text-hexCyan border-hexCyan/35">PC</span>
-            </button>
-            <button type="button" data-wl-pick-idx="1" class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition bg-transparent border-l-2 border-transparent hover:bg-white/5">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-hexTeal text-sm shrink-0">⌖</span>
-                <div class="min-w-0">
-                  <div class="text-xs font-medium truncate text-parchment">Harlow's Canyon Village</div>
-                  <div class="text-[10px] text-mist/75 truncate">Ribbit Cliff Settlement &amp; Pond Stone Grotto</div>
-                </div>
-              </div>
-              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono border shrink-0 bg-hexTeal/15 text-hexTeal border-hexTeal/35">Location</span>
-            </button>
-            <button type="button" data-wl-pick-idx="2" class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition bg-transparent border-l-2 border-transparent hover:bg-white/5">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-brassLight text-sm shrink-0">◈</span>
-                <div class="min-w-0">
-                  <div class="text-xs font-medium truncate text-parchment">Ban</div>
-                  <div class="text-[10px] text-mist/75 truncate">Harlow's Childhood Friend</div>
-                </div>
-              </div>
-              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono border shrink-0 bg-brass/15 text-brassLight border-brass/35">NPC</span>
-            </button>
-            <button type="button" data-wl-pick-idx="3" class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition bg-transparent border-l-2 border-transparent hover:bg-white/5">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-brassLight text-sm shrink-0">◈</span>
-                <div class="min-w-0">
-                  <div class="text-xs font-medium truncate text-parchment">Old Lady Qwarl</div>
-                  <div class="text-[10px] text-mist/75 truncate">Revered Elder of Harlow's Village</div>
-                </div>
-              </div>
-              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono border shrink-0 bg-brass/15 text-brassLight border-brass/35">NPC</span>
-            </button></div>
+    <div id="wikiLinkPickerList" class="max-h-60 overflow-y-auto divide-y divide-brass/10"></div>
     <div class="px-2.5 py-1.5 border-t border-brass/15 bg-obsidian/80 flex items-center justify-between text-[10px] text-mist/75">
       <span>↑↓ Move • Enter / Tab Insert</span>
       <span>Esc Close</span>
@@ -1092,8 +779,6 @@
     (() => {
       // =========================================================================
       // 1. SUPABASE CLOUD CONFIGURATION
-      // Paste your Supabase Project URL and Publishable/Anon Key below before
-      // uploading index.html to GitHub Pages. Leave empty for instant preview.
       // =========================================================================
       const SUPABASE_URL = "https://fiiaalmlbnymcsekgnfb.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_647J51J94P6x0LOVPUbw2g_5aduiRzK";
@@ -1174,7 +859,7 @@ He left the canyon and joined **[[The Free Wardens]]**, hoping their merit-based
               subtitle: "Elemental Sorcerer of Cragglerock",
               status: "Active",
               parentId: "fac-wardens",
-              ancestryClass: "",
+              ancestryClass: "Hearthborn / Ridgeborn Earthkin • Elemental Sorcerer (Age ~35)",
               hooks: [
                 "Find the Fourth House spirit mage who conducted the ritual in Cragglerock Caldera.",
                 "Uncover why the Cragglerock clan stopped producing elemental sorcerers.",
@@ -1487,7 +1172,7 @@ As a rowdy youth, Obydiah bonded with **[[Redhawk]]**, a red-feathered strixwolf
       // 3. APPLICATION STATE
       // =========================================================================
       let state = createSeedData();
-      let currentView = "pcs";
+      let currentView = "sessions";
       let selectedEntryId = "pc-harlow";
       let deleteConfirmArmed = false;
       let sessionDeleteConfirmArmed = false;
@@ -2514,13 +2199,16 @@ As a rowdy youth, Obydiah bonded with **[[Redhawk]]**, a red-feathered strixwolf
         return false;
       }
 
+      const boundWikiLinkBtns = new WeakSet();
+      const boundWikiLinkEls = new WeakSet();
+
       function bindWikiLinkControls(root = document) {
         if (!root) return;
 
         // Bind dropdown trigger buttons
         root.querySelectorAll("[data-wikilink-picker-btn]").forEach(btn => {
-          if (btn.dataset.wlBtnBound === "1") return;
-          btn.dataset.wlBtnBound = "1";
+          if (boundWikiLinkBtns.has(btn)) return;
+          boundWikiLinkBtns.add(btn);
           btn.addEventListener("mousedown", (e) => e.preventDefault());
           btn.addEventListener("click", (e) => {
             e.preventDefault();
@@ -2532,8 +2220,8 @@ As a rowdy youth, Obydiah bonded with **[[Redhawk]]**, a red-feathered strixwolf
 
         // Bind inline [[ autocomplete on all eligible fields
         root.querySelectorAll('[data-wikilink-autocomplete="true"]').forEach(el => {
-          if (el.dataset.wlBound === "1") return;
-          el.dataset.wlBound = "1";
+          if (boundWikiLinkEls.has(el)) return;
+          boundWikiLinkEls.add(el);
 
           el.addEventListener("keydown", (e) => {
             if (wikiPicker.open && wikiPicker.mode === "inline" && wikiPicker.targetEl === el) {
@@ -3118,8 +2806,8 @@ As a rowdy youth, Obydiah bonded with **[[Redhawk]]**, a red-feathered strixwolf
           main.innerHTML = renderMapView();
           setTimeout(renderConnectionMap, 30);
         } else {
-          currentView = "pcs";
-          main.innerHTML = renderSplitPaneView("pc", "Player Characters");
+          currentView = "sessions";
+          main.innerHTML = renderSessionLogsView();
         }
 
         bindDynamicEvents();
@@ -3349,12 +3037,6 @@ As a rowdy youth, Obydiah bonded with **[[Redhawk]]**, a red-feathered strixwolf
                 </div>
                 <h3 class="font-serif text-2xl font-bold text-brassLight">${escapeHtml(entry.name)}</h3>
                 ${entry.subtitle ? `<p class="text-xs font-mono text-mist">${escapeHtml(entry.subtitle)}</p>` : ""}
-                ${entry.type === "pc" && entry.ancestryClass ? `
-                  <div class="pt-1">
-                    <span class="inline-block px-2.5 py-1 rounded-lg bg-hexCyan/10 border border-hexCyan/30 text-hexCyan text-xs font-mono">
-                      ${escapeHtml(entry.ancestryClass)}
-                    </span>
-                  </div>` : ""}
               </div>
 
               <div class="flex items-center gap-2 shrink-0">
@@ -4884,6 +4566,11 @@ As a rowdy youth, Obydiah bonded with **[[Redhawk]]**, a red-feathered strixwolf
         // Lightbox Controls
         document.getElementById("btnCloseLightbox").onclick = closeLightbox;
         document.getElementById("btnLightboxPrev").onclick = () => stepLightbox(-1);
+        document.getElementById("btnLightboxNext").onclick = () => stepLightbox(1);
+        document.getElementById("imageLightboxModal").onclick = (e) => {
+          if (e.target.id === "imageLightboxModal") closeLightbox();
+        };
+
         // Keyboard Shortcuts (WikiLink Picker, Lightbox Navigation, and Escape Key)
         document.addEventListener("keydown", (e) => {
           if (wikiPicker.open && e.key === "Escape") {
