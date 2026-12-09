@@ -492,10 +492,12 @@
           <div id="entryStatusField" class="">
             <label id="labelEntryStatus" for="entryStatus" class="block text-[11px] font-mono uppercase tracking-wider text-mist mb-1">Status / Disposition</label>
             <input id="entryStatus" type="text" placeholder="e.g., Allied, Suspicious, Missing, Deceased" class="w-full bg-obsidian arcane-border rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-hexTeal">
-              <button type="button" class="rte-btn rte-btn-link" data-wikilink-picker-btn="entrySummary" title="Insert a [[WikiLink]] to an existing entry (or type [[)">[[Link]] ▾</button>
-              <button type="button" class="rte-btn ml-auto text-[11px]" data-rte-target="entrySummary" data-rte-cmd="clear" title="Clear Formatting">Clear</button>
-            </div>
-            <div id="entrySummary" contenteditable="true" data-rte="true" data-wikilink-autocomplete="true" data-placeholder="Appearance, demeanor, and what the party knows... Wrap names in [[Double Brackets]] to link." class="rte-editor w-full px-3 py-2.5 text-sm font-sans min-h-[140px] max-h-[320px] overflow-y-auto" style="min-height: 140px;"></div>
+          </div>
+          <div>
+            <label id="labelEntryParent" for="entryParent" class="block text-[11px] font-mono uppercase tracking-wider text-mist mb-1">Affiliation / Home</label>
+            <select id="entryParent" class="w-full bg-obsidian arcane-border rounded-lg px-3 py-2 text-sm text-parchment focus:outline-none focus:border-hexTeal">
+              <option value="">None (Unaffiliated)</option>
+            </select>
           </div>
         </div>
 
@@ -512,10 +514,10 @@
               <button type="button" class="rte-btn font-serif text-brassLight" data-rte-target="entrySummary" data-rte-cmd="heading" title="Section Heading">H3</button>
               <button type="button" class="rte-btn" data-rte-target="entrySummary" data-rte-cmd="ul" title="Bullet List">• List</button>
               <span class="w-px h-4 bg-brass/20 mx-0.5"></span>
-              <button type="button" class="rte-btn rte-btn-link" data-wikilink-picker-btn="entrySummary" title="Insert a [[WikiLink]] to an existing entry (or type [[)" data-wl-btn-bound="1">[[Link]] ▾</button>
+              <button type="button" class="rte-btn rte-btn-link" data-wikilink-picker-btn="entrySummary" title="Insert a [[WikiLink]] to an existing entry (or type [[)">[[Link]] ▾</button>
               <button type="button" class="rte-btn ml-auto text-[11px]" data-rte-target="entrySummary" data-rte-cmd="clear" title="Clear Formatting">Clear</button>
             </div>
-            <div id="entrySummary" contenteditable="true" data-rte="true" data-wikilink-autocomplete="true" data-placeholder="Appearance, demeanor, and what the party knows... Wrap names in [[Double Brackets]] to link." class="rte-editor w-full px-3 py-2.5 text-sm font-sans min-h-[140px] max-h-[320px] overflow-y-auto" style="min-height: 140px;" data-wl-bound="1">[[harlow</div>
+            <div id="entrySummary" contenteditable="true" data-rte="true" data-wikilink-autocomplete="true" data-placeholder="Appearance, demeanor, and what the party knows... Wrap names in [[Double Brackets]] to link." class="rte-editor w-full px-3 py-2.5 text-sm font-sans min-h-[140px] max-h-[320px] overflow-y-auto" style="min-height: 140px;"></div>
           </div>
         </div>
 
