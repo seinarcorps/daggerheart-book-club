@@ -42,6 +42,8 @@
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" crossorigin="anonymous"></script>
   <!-- Supabase JS Client (Optional Cloud Backend) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <!-- JSZip for Client-Side Notion .zip Export Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" crossorigin="anonymous"></script>
 
   <style>
     /* Theme Palette Variables (Default: Arcane Brass) */
@@ -432,6 +434,12 @@
           <button id="btnScratchPad" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500/25 to-violet-500/20 border border-indigo-400/50 text-indigo-300 text-xs font-semibold hover:from-indigo-500/35 hover:to-violet-500/30 hover:border-indigo-300 transition shadow-sm">
             <span class="text-sm leading-none">▤</span>
             <span class="hidden sm:inline">Scratch Pad</span>
+          </button>
+
+          <!-- Import Studio (Notion & JSON) -->
+          <button id="btnImportStudio" type="button" title="Import from Notion (.zip / .md) or JSON" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slateDeep arcane-border text-xs font-semibold text-brassLight hover:border-hexTeal/60 hover:text-hexTeal transition">
+            <span class="text-sm leading-none">↥</span>
+            <span class="hidden xl:inline">Import</span>
           </button>
 
           <!-- Customize Layout & Categories (Admin) -->
@@ -2307,6 +2315,151 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMPORT STUDIO (NOTION & JSON + REVIEW QUEUE) ==================== -->
+  <div id="importStudioModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-slateDeep arcane-border-strong rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 pt-4 pb-3 border-b border-brass/20 bg-obsidian/65 flex flex-wrap items-start justify-between gap-3 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-hexTeal text-base">↥</span>
+            <h3 id="importStudioTitle" class="font-serif text-lg font-bold text-brassLight">Import Studio</h3>
+            <span id="importStagePill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slateCard border border-brass/30 text-mist">Step 1: Load Source</span>
+          </div>
+          <p class="text-[11px] text-mist mt-0.5">Import Notion Markdown/ZIP exports or structured JSON, then preview &amp; approve every card in your archive's live layout.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnImportBackToSource" type="button" class="hidden px-3 py-1.5 rounded-lg bg-obsidian arcane-border text-xs font-medium text-mist hover:text-parchment transition">
+            ← Load Different Source
+          </button>
+          <button id="btnCloseImportStudio" type="button" class="text-mist hover:text-parchment p-1 rounded-lg hover:bg-white/5 transition">✕</button>
+        </div>
+      </div>
+
+      <!-- STEP 1: SOURCE SELECTION (NOTION FILES / ZIP OR JSON PASTE) -->
+      <div id="importSourceView" class="p-5 space-y-5 overflow-y-auto flex-1 min-h-0">
+        <!-- Input Mode Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex rounded-xl bg-obsidian p-1 border border-brass/25 gap-1">
+            <button id="btnImportTabNotion" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slateCard text-hexTeal border border-hexTeal/45">
+              📄 Notion Export (.zip / .md + Images)
+            </button>
+            <button id="btnImportTabJson" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-mist hover:text-parchment border border-transparent">
+              { } JSON Import
+            </button>
+          </div>
+          <button id="btnCopyAiSchema" type="button" class="px-3 py-1.5 rounded-lg bg-brass/15 border border-brass/45 text-xs font-semibold text-brassLight hover:bg-brass/25 transition">
+            ✦ Copy AI JSON Schema
+          </button>
+        </div>
+
+        <!-- TAB A: NOTION UPLOAD / PASTE -->
+        <div id="importPaneNotion" class="space-y-4">
+          <div id="importDropZone" class="p-6 sm:p-8 rounded-2xl border-2 border-dashed border-brass/35 bg-obsidian/60 hover:border-hexTeal/60 transition text-center space-y-3 cursor-pointer">
+            <input id="importNotionFileInput" type="file" multiple="" accept=".zip,.md,.markdown,.txt,.json,image/*" class="hidden">
+            <div class="text-3xl text-hexTeal">↥</div>
+            <div class="space-y-1">
+              <div class="text-sm font-semibold text-parchment">Drop a Notion <code class="text-hexTeal">.zip</code> export, or select <code class="text-brassLight">.md</code> files + artwork images together</div>
+              <p class="text-xs text-mist max-w-xl mx-auto">
+                Auto-detects Session Logs (<code class="text-parchment"># 1. Title</code>) &amp; Wiki Entries (<code class="text-parchment">Tags: NPC, Player Characters</code>), converts Notion links to <code class="text-hexTeal">[[WikiLinks]]</code>, cleans Markdown tables, and matches local images to their cards.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button id="btnImportBrowseNotion" type="button" class="px-4 py-2 rounded-lg bg-gradient-to-r from-hexTeal/25 to-hexCyan/20 border border-hexTeal/50 text-hexTeal text-xs font-semibold hover:from-hexTeal/35 hover:to-hexCyan/30 transition">
+                Choose Files or .zip
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Paste Single Markdown Note -->
+          <div class="p-4 rounded-xl bg-obsidian/55 border border-brass/20 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="importMarkdownPaste" class="text-[11px] font-mono uppercase tracking-wider text-mist">Or Paste a Single Notion Markdown Page</label>
+              <button id="btnParseMarkdownPaste" type="button" class="px-3 py-1 rounded-lg bg-slateDeep arcane-border text-xs font-semibold text-hexTeal hover:border-hexTeal/60 transition">
+                Preview Pasted Markdown →
+              </button>
+            </div>
+            <textarea id="importMarkdownPaste" rows="5" placeholder="# Azarim&#10;&#10;Tags: NPC, Faction Agent, Asteau&#10;&#10;Notes and lore..." class="w-full bg-slateDeep arcane-border rounded-xl px-3 py-2 text-xs text-parchment placeholder-mist/60 focus:outline-none focus:border-hexTeal font-mono"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB B: JSON PASTE / FILE UPLOAD -->
+        <div id="importPaneJson" class="hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-obsidian/60 border border-brass/25 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-parchment">Paste JSON Card(s) or Upload a <code class="text-hexTeal">.json</code> File</div>
+                <p class="text-[11px] text-mist mt-0.5">Accepts a single card object <code class="text-parchment">{...}</code>, an array <code class="text-parchment">[...]</code>, or a bundle <code class="text-parchment">{ "entries": [...], "sessions": [...] }</code>. Matches categories &amp; custom fields by name.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="importJsonFileInput" type="file" accept=".json,application/json,.txt" class="hidden">
+                <button id="btnImportBrowseJson" type="button" class="px-3 py-1.5 rounded-lg bg-slateDeep arcane-border text-xs font-semibold text-mist hover:text-parchment transition">
+                  Upload .json File
+                </button>
+                <button id="btnImportLoadJsonExample" type="button" class="px-3 py-1.5 rounded-lg bg-slateDeep arcane-border text-xs font-semibold text-hexTeal hover:border-hexTeal/60 transition">
+                  Insert Example
+                </button>
+              </div>
+            </div>
+            <textarea id="importJsonInput" rows="11" placeholder='[&#10;  {&#10;    "category": "Person",&#10;    "name": "Captain Vael",&#10;    "subtitle": "Harbormaster of Saltharbor",&#10;    "status": "Allied",&#10;    "summary": "Oversees the dockside wardens...",&#10;    "connections": ["Saltharbor"]&#10;  }&#10;]' class="w-full bg-slateDeep arcane-border rounded-xl px-3.5 py-2.5 text-xs text-parchment placeholder-mist/60 focus:outline-none focus:border-hexTeal font-mono"></textarea>
+            <div id="importJsonError" class="hidden text-xs text-crimson bg-crimson/10 border border-crimson/35 rounded-lg px-3 py-2"></div>
+            <div class="flex items-center justify-end gap-2">
+              <button id="btnParseJsonInput" type="button" class="px-5 py-2 rounded-lg bg-gradient-to-r from-hexTeal to-hexCyan text-obsidian text-xs font-bold hover:brightness-110 transition shadow">
+                Parse &amp; Open Review Queue →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="importSourceStatus" class="hidden p-3 rounded-xl bg-slateCard/70 border border-hexTeal/35 text-xs text-hexTeal"></div>
+      </div>
+
+      <!-- STEP 2: INTERACTIVE CARD-BY-CARD REVIEW QUEUE -->
+      <div id="importReviewView" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden">
+        <!-- Queue Strip & Progress Bar -->
+        <div class="px-5 py-3 border-b border-brass/20 bg-obsidian/50 space-y-2 shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="importQueueStats" class="flex flex-wrap items-center gap-2 text-xs"></div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnImportQueuePrev" type="button" class="px-2.5 py-1 rounded-lg bg-slateDeep arcane-border text-xs text-mist hover:text-parchment disabled:opacity-30 transition">← Prev</button>
+              <button id="btnImportQueueNext" type="button" class="px-2.5 py-1 rounded-lg bg-slateDeep arcane-border text-xs text-mist hover:text-parchment disabled:opacity-30 transition">Next →</button>
+            </div>
+          </div>
+          <div id="importQueueStrip" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Side-by-Side Split: Quick Mapping Controls (Left) + Live Card Preview (Right) -->
+        <div class="p-5 overflow-y-auto flex-1 min-h-0">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div id="importReviewControls" class="lg:col-span-5 space-y-3.5"></div>
+            <div id="importReviewPreview" class="lg:col-span-7 lg:sticky lg:top-0 space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Review Queue Footer -->
+        <div class="px-5 py-3.5 border-t border-brass/20 bg-obsidian/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2">
+            <button id="btnImportSkipItem" type="button" class="px-3.5 py-2 rounded-lg bg-obsidian arcane-border text-xs font-semibold text-mist hover:text-crimson hover:border-crimson/40 transition">
+              Skip Card
+            </button>
+            <button id="btnImportApproveAll" type="button" class="px-3.5 py-2 rounded-lg bg-brass/15 border border-brass/45 text-xs font-semibold text-brassLight hover:bg-brass/25 transition">
+              ✓✓ Approve Remaining
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btnImportDoneClose" type="button" class="px-4 py-2 rounded-lg bg-obsidian arcane-border text-xs font-medium text-mist hover:text-parchment transition">
+              Close
+            </button>
+            <button id="btnImportApproveItem" type="button" class="px-5 py-2 rounded-lg bg-gradient-to-r from-hexTeal to-hexCyan text-obsidian text-xs font-bold hover:brightness-110 transition shadow">
+              ✓ Approve &amp; Import →
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -4751,6 +4904,21 @@
                     ${renderRichMarkdownBlock(sess.summary)}
                   </div>
 
+                  ${Array.isArray(sess.images) && sess.images.length ? `
+                    <div class="space-y-2">
+                      <div class="text-[10px] font-mono uppercase tracking-widest text-brass/80">Session Artwork (${sess.images.length})</div>
+                      <div class="grid ${sess.images.length === 1 ? "grid-cols-1 max-w-md" : "grid-cols-2 sm:grid-cols-3"} gap-2.5">
+                        ${sess.images.map((img, idx) => `
+                          <button type="button" data-sess-lightbox-id="${escapeHtml(sess.id)}" data-sess-lightbox-idx="${idx}"
+                                  class="group relative rounded-xl overflow-hidden bg-obsidian arcane-border hover:border-hexTeal/60 transition text-left">
+                            <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.caption || sess.title || "Session artwork")}"
+                                 class="w-full h-36 object-cover group-hover:scale-[1.02] transition duration-200"
+                                 onerror="this.src='https://placehold.co/400x300/121722/c59b43?text=Image+Unavailable';" />
+                            ${img.caption ? `<div class="px-2 py-1 text-[10px] text-mist truncate bg-obsidian/90 border-t border-brass/15">${escapeHtml(img.caption)}</div>` : ""}
+                          </button>`).join("")}
+                      </div>
+                    </div>` : ""}
+
                   <div class="p-4 rounded-xl bg-obsidian/55 border border-brass/20 space-y-2.5">
                     <div class="text-[10px] font-mono uppercase tracking-widest text-brass/80">Notes, Encounters, Quotes &amp; Tasks</div>
                     ${noteLines.length ? `
@@ -4783,6 +4951,10 @@
 
         main.querySelectorAll("[data-edit-session]").forEach(btn => {
           btn.onclick = () => requireUnlocked(() => openSessionModal(btn.dataset.editSession));
+        });
+
+        main.querySelectorAll("[data-sess-lightbox-id]").forEach(btn => {
+          btn.onclick = () => openLightbox(btn.dataset.sessLightboxId, Number(btn.dataset.sessLightboxIdx) || 0);
         });
 
         main.querySelectorAll("[data-quick-note-form]").forEach(form => {
@@ -6198,7 +6370,7 @@
       }
 
       function openLightbox(entryId, index = 0) {
-        const entry = state.entries.find(e => e.id === entryId);
+        const entry = state.entries.find(e => e.id === entryId) || state.sessions.find(s => s.id === entryId);
         if (!entry || !Array.isArray(entry.images) || !entry.images.length) return;
         lightboxState = { entryId, index: Math.max(0, Math.min(entry.images.length - 1, index)) };
         renderLightbox();
@@ -6206,11 +6378,11 @@
       }
 
       function renderLightbox() {
-        const entry = state.entries.find(e => e.id === lightboxState.entryId);
+        const entry = state.entries.find(e => e.id === lightboxState.entryId) || state.sessions.find(s => s.id === lightboxState.entryId);
         if (!entry || !entry.images.length) { closeLightbox(); return; }
         const img = entry.images[lightboxState.index];
         document.getElementById("lightboxImg").src = img.url;
-        document.getElementById("lightboxCaption").textContent = img.caption || entry.name;
+        document.getElementById("lightboxCaption").textContent = img.caption || entry.name || entry.title || "";
         document.getElementById("lightboxCounter").textContent = `${lightboxState.index + 1} / ${entry.images.length}`;
         const multi = entry.images.length > 1;
         document.getElementById("btnLightboxPrev").classList.toggle("hidden", !multi);
@@ -6242,6 +6414,7 @@
         document.getElementById("btnLogSession").onclick = () => requireUnlocked(() => openSessionModal(null));
         document.getElementById("btnNewEntry").onclick = () => requireUnlocked(() => openDynamicEntryModal(null, getDynamicDefaultTypeForCurrentView()));
         document.getElementById("btnScratchPad").onclick = openScratchModal;
+        document.getElementById("btnImportStudio").onclick = () => requireUnlocked(() => openImportStudioModal());
         document.getElementById("btnPublishStarterWiki").onclick = publishStarterWikiToCloud;
         document.getElementById("btnLockToggle").onclick = () => openUnlockModal("editor");
 
@@ -6916,14 +7089,14 @@
         document.getElementById("imageLightboxModal").onclick = (e) => { if (e.target.id === "imageLightboxModal") closeLightbox(); };
         document.getElementById("btnLightboxPrev").onclick = (e) => {
           e.stopPropagation();
-          const entry = state.entries.find(en => en.id === lightboxState.entryId);
+          const entry = state.entries.find(en => en.id === lightboxState.entryId) || state.sessions.find(s => s.id === lightboxState.entryId);
           if (!entry || !entry.images.length) return;
           lightboxState.index = (lightboxState.index - 1 + entry.images.length) % entry.images.length;
           renderLightbox();
         };
         document.getElementById("btnLightboxNext").onclick = (e) => {
           e.stopPropagation();
-          const entry = state.entries.find(en => en.id === lightboxState.entryId);
+          const entry = state.entries.find(en => en.id === lightboxState.entryId) || state.sessions.find(s => s.id === lightboxState.entryId);
           if (!entry || !entry.images.length) return;
           lightboxState.index = (lightboxState.index + 1) % entry.images.length;
           renderLightbox();
@@ -6945,6 +7118,7 @@
             if (!document.getElementById("atlasPinModal").classList.contains("hidden")) { closeAtlasPinModal(); return; }
             if (!document.getElementById("timelineEventModal").classList.contains("hidden")) { closeTimelineEventModal(); return; }
             if (!document.getElementById("timelineModal").classList.contains("hidden")) { closeTimelineModal(); return; }
+            if (!document.getElementById("importStudioModal").classList.contains("hidden")) { closeImportStudioModal(); return; }
             if (!document.getElementById("appearanceModal").classList.contains("hidden")) {
               closeAppearanceModal(false);
               return;
@@ -10484,6 +10658,1406 @@
       }
 
       // =========================================================================
+      // 17D. IMPORT STUDIO (NOTION .ZIP/.MD + JSON + CARD-BY-CARD REVIEW QUEUE)
+      // =========================================================================
+      const importState = {
+        tab: "notion", // 'notion' | 'json'
+        stage: "source", // 'source' | 'review'
+        queue: [],
+        index: 0,
+        objectUrls: [],
+        busy: false,
+      };
+
+      function revokeImportObjectUrls() {
+        importState.objectUrls.forEach(u => {
+          try { URL.revokeObjectURL(u); } catch {}
+        });
+        importState.objectUrls = [];
+      }
+
+      function openImportStudioModal(initialTab = "notion") {
+        importState.tab = initialTab === "json" ? "json" : "notion";
+        importState.stage = "source";
+        importState.queue = [];
+        importState.index = 0;
+        importState.busy = false;
+        revokeImportObjectUrls();
+
+        const active = getActiveCampaign();
+        document.getElementById("importStudioTitle").textContent = `Import Studio — ${active ? active.name : state.title}`;
+        document.getElementById("importJsonError").classList.add("hidden");
+        document.getElementById("importSourceStatus").classList.add("hidden");
+        syncImportStudioUI();
+        document.getElementById("importStudioModal").classList.remove("hidden");
+      }
+
+      function closeImportStudioModal() {
+        revokeImportObjectUrls();
+        importState.queue = [];
+        importState.busy = false;
+        document.getElementById("importStudioModal").classList.add("hidden");
+      }
+
+      function syncImportStudioUI() {
+        const isReview = importState.stage === "review";
+        document.getElementById("importSourceView").classList.toggle("hidden", isReview);
+        document.getElementById("importReviewView").classList.toggle("hidden", !isReview);
+        document.getElementById("btnImportBackToSource").classList.toggle("hidden", !isReview);
+        document.getElementById("importStagePill").textContent = isReview
+          ? `Step 2: Review Queue (${importState.queue.length})`
+          : "Step 1: Load Source";
+
+        const isNotion = importState.tab === "notion";
+        document.getElementById("importPaneNotion").classList.toggle("hidden", !isNotion);
+        document.getElementById("importPaneJson").classList.toggle("hidden", isNotion);
+
+        const btnNotion = document.getElementById("btnImportTabNotion");
+        const btnJson = document.getElementById("btnImportTabJson");
+        if (btnNotion && btnJson) {
+          btnNotion.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition border ${
+            isNotion ? "bg-slateCard text-hexTeal border-hexTeal/45" : "text-mist hover:text-parchment border-transparent"
+          }`;
+          btnJson.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold transition border ${
+            !isNotion ? "bg-slateCard text-hexTeal border-hexTeal/45" : "text-mist hover:text-parchment border-transparent"
+          }`;
+        }
+      }
+
+      // ---- NOTION & JSON PARSING HELPERS ----
+      function stripNotionHexId(str) {
+        return String(str || "")
+          .replace(/\.md$/i, "")
+          .replace(/\s+[0-9a-f]{32}$/i, "")
+          .replace(/[-_][0-9a-f]{32}$/i, "")
+          .trim();
+      }
+
+      function safeDecodeUri(str) {
+        try { return decodeURIComponent(String(str || "")); } catch { return String(str || ""); }
+      }
+
+      function matchCategoryIdByHint(hintText) {
+        const cats = getActiveCategories();
+        if (!cats.length) return "npc";
+        const norm = normalizeName(hintText);
+        if (!norm) return null;
+
+        // 1. Direct match on active archive's category id, label, or singular
+        for (const c of cats) {
+          if (
+            normalizeName(c.id) === norm ||
+            normalizeName(c.label) === norm ||
+            normalizeName(c.singular) === norm
+          ) {
+            return c.id;
+          }
+        }
+
+        // 2. Common TTRPG / Notion tag synonyms
+        const synonymMap = [
+          { target: "pc", words: ["pc", "pcs", "player", "players", "player character", "player characters", "party", "hero", "heroes"] },
+          { target: "npc", words: ["npc", "npcs", "person", "people", "character", "characters", "villain", "villains", "ally", "allies", "monster", "adversary"] },
+          { target: "faction", words: ["faction", "factions", "organization", "organizations", "org", "guild", "house", "houses", "group", "clan", "order"] },
+          { target: "location", words: ["location", "locations", "place", "places", "city", "cities", "town", "village", "region", "realm", "kingdom", "dungeon", "continent", "world"] },
+          { target: "thing", words: ["thing", "things", "item", "items", "artifact", "artifacts", "relic", "weapon", "gear", "magic item", "loot", "object"] },
+          { target: "lore", words: ["lore", "story", "history", "myth", "deity", "deities", "god", "gods", "saint", "saints", "religion", "ancestry", "race", "species", "culture", "event"] },
+        ];
+
+        for (const group of synonymMap) {
+          if (group.words.includes(norm)) {
+            const exists = cats.find(c => c.id === group.target);
+            if (exists) return exists.id;
+          }
+        }
+        return null;
+      }
+
+      function convertMarkdownTablesToBullets(text) {
+        const lines = String(text || "").split(/\r?\n/);
+        const out = [];
+        let i = 0;
+        while (i < lines.length) {
+          const line = lines[i];
+          const next = lines[i + 1] || "";
+          const isTableStart = /^\s*\|.*\|\s*$/.test(line) && /^\s*\|[\s:\-|]+\|\s*$/.test(next);
+          if (!isTableStart) {
+            out.push(line);
+            i++;
+            continue;
+          }
+          const headers = line.trim().replace(/^\||\|$/g, "").split("|").map(s => s.trim());
+          i += 2; // Skip header & separator
+          while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+            const cells = lines[i].trim().replace(/^\||\|$/g, "").split("|").map(s => s.trim()).filter(Boolean);
+            if (cells.length) {
+              const hasRealHeaders = headers.some(h => h.length > 0);
+              if (hasRealHeaders && headers.length >= cells.length) {
+                const pairs = cells.map((c, idx) => headers[idx] ? `**${headers[idx]}:** ${c}` : c);
+                out.push(`- ${pairs.join(" • ")}`);
+              } else if (cells.length >= 2) {
+                const first = cells[0].replace(/^\*\*|\*\*$/g, "");
+                out.push(`- **${first}:** ${cells.slice(1).join(", ")}`);
+              } else {
+                out.push(`- ${cells[0]}`);
+              }
+            }
+            i++;
+          }
+        }
+        return out.join("\n");
+      }
+
+      function resolveImageFromAssetMap(rawSrc, mdPath, assetMap) {
+        const cleanSrc = safeDecodeUri(String(rawSrc || "").trim()).replace(/^<|>$/g, "");
+        if (!cleanSrc) return null;
+        if (/^https?:\/\//i.test(cleanSrc)) {
+          return { url: cleanSrc, file: null, caption: "", included: true, sourceType: "external", origRef: cleanSrc };
+        }
+        const normSrc = cleanSrc.replace(/^\.?\//, "").replace(/\\/g, "/");
+        const mdDir = mdPath && mdPath.includes("/") ? mdPath.slice(0, mdPath.lastIndexOf("/") + 1) : "";
+        const baseName = normSrc.includes("/") ? normSrc.slice(normSrc.lastIndexOf("/") + 1) : normSrc;
+
+        const candidates = [
+          (mdDir + normSrc).toLowerCase(),
+          normSrc.toLowerCase(),
+          baseName.toLowerCase(),
+        ];
+        for (const key of candidates) {
+          const hit = assetMap.get(key);
+          if (hit) {
+            return {
+              url: hit.previewUrl,
+              file: hit.file,
+              caption: "",
+              included: true,
+              sourceType: "local",
+              origRef: baseName,
+            };
+          }
+        }
+        return { url: "", file: null, caption: "", included: false, sourceType: "missing", origRef: baseName };
+      }
+
+      function parseNotionMarkdownFile(rawText, filePath, assetMap) {
+        const cleanFileName = stripNotionHexId(
+          safeDecodeUri(filePath.includes("/") ? filePath.slice(filePath.lastIndexOf("/") + 1) : filePath)
+        );
+        const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+
+        // 1. Extract H1 Title
+        let title = cleanFileName || "Untitled Entry";
+        let cursor = 0;
+        while (cursor < lines.length && !lines[cursor].trim()) cursor++;
+        if (cursor < lines.length && /^#\s+/.test(lines[cursor].trim())) {
+          title = lines[cursor].trim().replace(/^#\s+/, "").trim();
+          cursor++;
+        }
+
+        // 2. Extract Notion Property Block (Key: Value lines right below H1)
+        const props = {};
+        while (cursor < lines.length && !lines[cursor].trim()) cursor++;
+        while (cursor < lines.length) {
+          const ln = lines[cursor].trim();
+          if (!ln) {
+            cursor++;
+            break;
+          }
+          const propMatch = ln.match(/^([A-Za-z][A-Za-z0-9 _\/-]{1,32}):\s*(.+)$/);
+          if (propMatch && !/^https?$/i.test(propMatch[1])) {
+            props[normalizeName(propMatch[1])] = propMatch[2].trim();
+            cursor++;
+          } else {
+            break;
+          }
+        }
+
+        let bodyRaw = lines.slice(cursor).join("\n").trim();
+
+        // 3. Extract Markdown Images ![alt](src)
+        const images = [];
+        const seenImgRefs = new Set();
+        bodyRaw = bodyRaw.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, rawSrc) => {
+          const resolved = resolveImageFromAssetMap(rawSrc, filePath, assetMap);
+          if (resolved) {
+            const dedupeKey = (resolved.url || resolved.origRef || "").toLowerCase();
+            if (!seenImgRefs.has(dedupeKey)) {
+              seenImgRefs.add(dedupeKey);
+              const altClean = String(alt || "").trim();
+              if (altClean && !/^untitled$/i.test(altClean) && !/\.(png|jpe?g|webp|gif)$/i.test(altClean)) {
+                resolved.caption = altClean;
+              }
+              images.push(resolved);
+            }
+          }
+          return "";
+        });
+
+        // 4. Clean Notion HTML tags & Convert Internal .md Links to [[WikiLinks]]
+        const wikiLinkTargets = [];
+        bodyRaw = bodyRaw
+          .replace(/<\/?u>/gi, "")
+          .replace(/\*{4,}/g, "**")
+          .replace(/\[([^\]]*)\]\(([^)]+)\)/g, (full, rawLabel, rawHref) => {
+            const label = String(rawLabel || "").replace(/^\*\*|\*\*$/g, "").trim();
+            const href = safeDecodeUri(String(rawHref || "").trim());
+            if (/^https?:\/\//i.test(href)) {
+              return label || href;
+            }
+            if (/\.md(?:#.*)?$/i.test(href)) {
+              if (!label) return "";
+              const hrefFile = href.split("#")[0];
+              const base = hrefFile.includes("/") ? hrefFile.slice(hrefFile.lastIndexOf("/") + 1) : hrefFile;
+              const targetName = stripNotionHexId(base) || label;
+              if (targetName) wikiLinkTargets.push(targetName);
+              const hadLeadingBold = rawLabel.trim().startsWith("**") && !rawLabel.trim().endsWith("**");
+              return hadLeadingBold ? `**[[${targetName}]]` : `[[${targetName}]]`;
+            }
+            return label || "";
+          });
+
+        // 5. Convert Tables, Blockquotes, Numbered Lists, H1/H2 -> Clean Codex Markdown
+        bodyRaw = convertMarkdownTablesToBullets(bodyRaw);
+        bodyRaw = bodyRaw
+          .split("\n")
+          .map(ln => {
+            const t = ln.trim();
+            if (/^-{3,}$/.test(t) || /^\*{3,}$/.test(t)) return "";
+            if (/^#{1,3}\s+/.test(t)) return `### ${t.replace(/^#{1,3}\s+/, "").trim()}`;
+            if (/^>\s?/.test(t)) return t.replace(/^>\s?/, "");
+            if (/^\d+\.\s+/.test(t)) return `- ${t.replace(/^\d+\.\s+/, "")}`;
+            return ln;
+          })
+          .join("\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+
+        // 6. Detect Session Log vs Wiki Entry
+        const sessionHeadingMatch = title.match(/^(\d+)\.\s*(.*)$/) || title.match(/^session\s+(\d+)\s*[:.\-–—]?\s*(.*)$/i);
+        const rawTagsStr = props["tags"] || props["tag"] || props["categories"] || "";
+        const rawTags = rawTagsStr
+          ? rawTagsStr.split(",").map(s => s.trim()).filter(Boolean)
+          : [];
+
+        const folderParts = filePath.includes("/") ? filePath.split("/").slice(0, -1) : [];
+        let detectedKind = "entry";
+        let sessionNumber = null;
+        let cleanTitle = title;
+
+        if (sessionHeadingMatch) {
+          detectedKind = "session";
+          sessionNumber = Number(sessionHeadingMatch[1]);
+          cleanTitle = (sessionHeadingMatch[2] || "").trim() || `Session ${sessionNumber}`;
+        } else if (
+          rawTags.some(t => /^sessions?$/i.test(t) || /^session logs?$/i.test(t)) ||
+          folderParts.some(p => /session/i.test(p))
+        ) {
+          detectedKind = "session";
+          const numInFile = cleanFileName.match(/^(\d+)\b/);
+          sessionNumber = numInFile ? Number(numInFile[1]) : (state.sessions.length + 1);
+        }
+
+        // 7. Detect Category from Props, Tags, or Folder Name
+        const cats = getActiveCategories();
+        const fallbackCatId = cats[0] ? cats[0].id : "npc";
+        let detectedCategory = null;
+        const consumedCategoryTags = new Set();
+
+        const explicitCatProp = props["category"] || props["type"] || "";
+        if (explicitCatProp) {
+          detectedCategory = matchCategoryIdByHint(explicitCatProp);
+        }
+        if (!detectedCategory) {
+          for (const tag of rawTags) {
+            const matched = matchCategoryIdByHint(tag);
+            if (matched) {
+              detectedCategory = matched;
+              consumedCategoryTags.add(normalizeName(tag));
+              break;
+            }
+          }
+        }
+        if (!detectedCategory) {
+          for (const folder of folderParts) {
+            const matched = matchCategoryIdByHint(stripNotionHexId(folder));
+            if (matched) {
+              detectedCategory = matched;
+              break;
+            }
+          }
+        }
+        if (!detectedCategory) detectedCategory = fallbackCatId;
+
+        const remainingTags = rawTags.filter(t => !consumedCategoryTags.has(normalizeName(t)));
+
+        return {
+          queueId: `imp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          sourceLabel: filePath || `${cleanTitle}.md`,
+          status: "pending", // 'pending' | 'approved' | 'skipped'
+          kind: detectedKind, // 'entry' | 'session'
+          category: detectedCategory,
+          duplicateAction: "create", // 'create' | 'update' | 'skip' (resolved after batch scan)
+          matchedExistingId: "",
+          name: cleanTitle,
+          sessionNumber: sessionNumber || 1,
+          sessionDate: "",
+          subtitle: props["subtitle"] || props["role"] || props["title"] || "",
+          playerName: props["player"] || props["player name"] || "",
+          entryStatus: props["status"] || props["disposition"] || "",
+          parentName: props["parent"] || props["affiliation"] || props["home"] || props["region"] || "",
+          summary: bodyRaw,
+          appearance: props["appearance"] || props["details"] || "",
+          notes: props["notes"] || props["journal notes"] || "",
+          rawTags: remainingTags,
+          tagMode: "auto", // 'auto' | 'subtitle' | 'notes' | 'ignore'
+          connectionNames: Array.from(new Set(wikiLinkTargets)),
+          customFields: {},
+          images,
+        };
+      }
+
+      function normalizeJsonImportItem(raw, idx) {
+        if (!raw || typeof raw !== "object") return null;
+        const cats = getActiveCategories();
+        const fallbackCatId = cats[0] ? cats[0].id : "npc";
+
+        const kindRaw = normalizeName(raw.kind || raw.recordType || "");
+        const isSession = kindRaw === "session" || kindRaw === "session_log" || raw.sessionNumber !== undefined || (raw.number !== undefined && !raw.category && !raw.type);
+
+        let categoryId = fallbackCatId;
+        if (!isSession) {
+          const catHint = raw.category || raw.type || "";
+          categoryId = matchCategoryIdByHint(catHint) || fallbackCatId;
+        }
+
+        const images = [];
+        if (Array.isArray(raw.images)) {
+          raw.images.forEach(img => {
+            if (typeof img === "string" && img.trim()) {
+              images.push({ url: img.trim(), file: null, caption: "", included: true, sourceType: "external", origRef: img.trim() });
+            } else if (img && typeof img.url === "string" && img.url.trim()) {
+              images.push({ url: img.url.trim(), file: null, caption: String(img.caption || "").trim(), included: true, sourceType: "external", origRef: img.url.trim() });
+            }
+          });
+        } else if (typeof raw.imageUrl === "string" && raw.imageUrl.trim()) {
+          images.push({ url: raw.imageUrl.trim(), file: null, caption: "", included: true, sourceType: "external", origRef: raw.imageUrl.trim() });
+        }
+
+        // Map customFields by custom field ID OR human-readable label
+        const catObj = getCategoryById(categoryId);
+        const et = normalizeEntryTemplate(catObj.entryTemplate, catObj);
+        const customFields = {};
+        const rawCf = (raw.customFields && typeof raw.customFields === "object") ? raw.customFields : {};
+
+        const assignCfValue = (def, val) => {
+          if (val === undefined || val === null) return;
+          if (def.type === "checklist") {
+            if (Array.isArray(val)) {
+              customFields[def.id] = val.map(v => {
+                if (typeof v === "string") return { text: v.trim(), checked: false };
+                if (v && typeof v === "object") return { text: String(v.text || v.label || "").trim(), checked: Boolean(v.checked || v.done) };
+                return null;
+              }).filter(x => x && x.text);
+            }
+          } else {
+            customFields[def.id] = String(val).trim();
+          }
+        };
+
+        (et.customFields || []).forEach(def => {
+          if (rawCf[def.id] !== undefined) assignCfValue(def, rawCf[def.id]);
+          else if (rawCf[def.label] !== undefined) assignCfValue(def, rawCf[def.label]);
+          else {
+            const matchKey = Object.keys(rawCf).find(k => normalizeName(k) === normalizeName(def.label));
+            if (matchKey) assignCfValue(def, rawCf[matchKey]);
+            else {
+              const topKey = Object.keys(raw).find(k => normalizeName(k) === normalizeName(def.label));
+              if (topKey) assignCfValue(def, raw[topKey]);
+            }
+          }
+        });
+
+        const connNames = Array.isArray(raw.connections)
+          ? raw.connections.map(c => String(c || "").trim()).filter(Boolean)
+          : (typeof raw.connections === "string"
+            ? raw.connections.split(",").map(s => s.trim()).filter(Boolean)
+            : []);
+
+        const notesStr = Array.isArray(raw.notes)
+          ? raw.notes.map(s => String(s || "").trim()).filter(Boolean).join("\n")
+          : String(raw.notes || "").trim();
+
+        return {
+          queueId: `imp-json-${Date.now().toString(36)}-${idx}`,
+          sourceLabel: `JSON Item #${idx + 1}`,
+          status: "pending",
+          kind: isSession ? "session" : "entry",
+          category: categoryId,
+          duplicateAction: "create",
+          matchedExistingId: "",
+          name: String(raw.name || raw.title || `Imported Item ${idx + 1}`).trim(),
+          sessionNumber: Number(raw.sessionNumber ?? raw.number ?? (state.sessions.length + idx + 1)) || 1,
+          sessionDate: String(raw.date || "").trim(),
+          subtitle: String(raw.subtitle || raw.role || "").trim(),
+          playerName: String(raw.playerName || raw.player || "").trim(),
+          entryStatus: String(raw.status || "").trim(),
+          parentName: String(raw.parent || raw.parentName || raw.affiliation || "").trim(),
+          summary: String(raw.summary || raw.description || raw.body || raw.recap || "").trim(),
+          appearance: String(raw.appearance || raw.details || "").trim(),
+          notes: notesStr,
+          rawTags: Array.isArray(raw.tags) ? raw.tags.map(t => String(t).trim()).filter(Boolean) : [],
+          tagMode: "auto",
+          connectionNames: Array.from(new Set(connNames)),
+          customFields,
+          images,
+        };
+      }
+
+      function finalizeParsedImportQueue(items) {
+        if (!items.length) {
+          showToast("No importable cards or session logs were found.", "error");
+          return;
+        }
+
+        // Build lookup of names across existing archive + incoming batch for smart tag & duplicate matching
+        const batchEntryNames = new Set(
+          items.filter(it => it.kind === "entry").map(it => normalizeName(it.name))
+        );
+        const existingEntryByName = new Map(
+          state.entries.map(e => [normalizeName(e.name), e])
+        );
+
+        items.forEach(item => {
+          // Smart tag routing: link tags that match an archive/batch entry as Connections; put role tags in Subtitle if blank
+          if (item.kind === "entry" && item.rawTags && item.rawTags.length) {
+            const unmatched = [];
+            item.rawTags.forEach(tag => {
+              const normTag = normalizeName(tag);
+              if (existingEntryByName.has(normTag) || batchEntryNames.has(normTag)) {
+                if (!item.connectionNames.some(c => normalizeName(c) === normTag)) {
+                  item.connectionNames.push(tag);
+                }
+              } else {
+                unmatched.push(tag);
+              }
+            });
+            if (!item.subtitle && unmatched.length) {
+              item.subtitle = unmatched.join(" • ");
+            }
+          }
+
+          refreshImportItemDuplicateStatus(item);
+        });
+
+        // Sort so entries come alphabetically, sessions numerically (entries first so session WikiLinks resolve!)
+        items.sort((a, b) => {
+          if (a.kind !== b.kind) return a.kind === "entry" ? -1 : 1;
+          if (a.kind === "session") return (a.sessionNumber || 0) - (b.sessionNumber || 0);
+          return (a.name || "").localeCompare(b.name || "");
+        });
+
+        importState.queue = items;
+        importState.index = 0;
+        importState.stage = "review";
+        syncImportStudioUI();
+        renderImportReviewQueue();
+      }
+
+      function refreshImportItemDuplicateStatus(item) {
+        if (!item) return;
+        if (item.kind === "session") {
+          const match = state.sessions.find(s => Number(s.number) === Number(item.sessionNumber));
+          item.matchedExistingId = match ? match.id : "";
+          if (match && item.duplicateAction === "create") item.duplicateAction = "update";
+          if (!match) item.duplicateAction = "create";
+        } else {
+          const match = state.entries.find(e => normalizeName(e.name) === normalizeName(item.name));
+          item.matchedExistingId = match ? match.id : "";
+          if (match && item.duplicateAction === "create") item.duplicateAction = "update";
+          if (!match) item.duplicateAction = "create";
+        }
+      }
+
+      async function handleNotionFilesSelected(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        const statusEl = document.getElementById("importSourceStatus");
+        statusEl.textContent = `Reading ${files.length} file${files.length === 1 ? "" : "s"}...`;
+        statusEl.classList.remove("hidden");
+
+        try {
+          const mdFiles = [];
+          const jsonFiles = [];
+          const assetMap = new Map();
+
+          const registerImageBlob = (relPath, fileObj) => {
+            const norm = String(relPath || fileObj.name).replace(/^\.?\//, "").replace(/\\/g, "/");
+            const base = norm.includes("/") ? norm.slice(norm.lastIndexOf("/") + 1) : norm;
+            const previewUrl = URL.createObjectURL(fileObj);
+            importState.objectUrls.push(previewUrl);
+            const rec = { file: fileObj, previewUrl, name: base };
+            assetMap.set(norm.toLowerCase(), rec);
+            if (!assetMap.has(base.toLowerCase())) assetMap.set(base.toLowerCase(), rec);
+          };
+
+          const extractZip = async (zipBlob, depth = 0) => {
+            if (!window.JSZip) {
+              throw new Error("JSZip failed to load. Please select individual .md and image files instead.");
+            }
+            const zip = await window.JSZip.loadAsync(zipBlob);
+            const entries = Object.values(zip.files);
+            for (const zEntry of entries) {
+              if (zEntry.dir) continue;
+              const nameLower = zEntry.name.toLowerCase();
+              if (nameLower.startsWith("__macosx/") || nameLower.endsWith(".ds_store")) continue;
+              if (nameLower.endsWith(".zip") && depth < 2) {
+                const nestedBlob = await zEntry.async("blob");
+                await extractZip(nestedBlob, depth + 1);
+              } else if (nameLower.endsWith(".md") || nameLower.endsWith(".markdown")) {
+                const txt = await zEntry.async("string");
+                mdFiles.push({ path: zEntry.name, text: txt });
+              } else if (nameLower.endsWith(".json")) {
+                const txt = await zEntry.async("string");
+                jsonFiles.push({ path: zEntry.name, text: txt });
+              } else if (/\.(png|jpe?g|webp|gif|svg)$/i.test(nameLower)) {
+                const blob = await zEntry.async("blob");
+                const base = zEntry.name.includes("/") ? zEntry.name.slice(zEntry.name.lastIndexOf("/") + 1) : zEntry.name;
+                const ext = base.split(".").pop().toLowerCase();
+                const mime = ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : "image/png";
+                const fileObj = new File([blob], base, { type: mime });
+                registerImageBlob(zEntry.name, fileObj);
+              }
+            }
+          };
+
+          for (const file of files) {
+            const lower = file.name.toLowerCase();
+            const rel = file.webkitRelativePath || file.name;
+            if (lower.endsWith(".zip")) {
+              await extractZip(file, 0);
+            } else if (lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt")) {
+              const txt = await file.text();
+              mdFiles.push({ path: rel, text: txt });
+            } else if (lower.endsWith(".json")) {
+              const txt = await file.text();
+              jsonFiles.push({ path: rel, text: txt });
+            } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|svg)$/i.test(lower)) {
+              registerImageBlob(rel, file);
+            }
+          }
+
+          const parsed = [];
+          mdFiles.forEach(mf => {
+            parsed.push(parseNotionMarkdownFile(mf.text, mf.path, assetMap));
+          });
+          jsonFiles.forEach(jf => {
+            const arr = parseRawJsonText(jf.text);
+            arr.forEach((raw, idx) => {
+              const item = normalizeJsonImportItem(raw, idx);
+              if (item) parsed.push(item);
+            });
+          });
+
+          statusEl.classList.add("hidden");
+          finalizeParsedImportQueue(parsed);
+        } catch (err) {
+          console.error("Import read error:", err);
+          statusEl.textContent = `Could not read files: ${err.message || "Unknown error"}`;
+          statusEl.classList.remove("hidden");
+        }
+      }
+
+      function parseRawJsonText(rawStr) {
+        const cleaned = String(rawStr || "")
+          .trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/i, "")
+          .trim();
+        if (!cleaned) return [];
+        const data = JSON.parse(cleaned);
+        if (Array.isArray(data)) return data;
+        if (data && typeof data === "object") {
+          const combined = [];
+          if (Array.isArray(data.entries)) combined.push(...data.entries);
+          if (Array.isArray(data.sessions)) {
+            data.sessions.forEach(s => combined.push({ ...s, kind: "session" }));
+          }
+          if (combined.length) return combined;
+          return [data];
+        }
+        return [];
+      }
+
+      function buildAiSchemaPromptForActiveArchive() {
+        const tpl = getActiveTemplate();
+        const cats = tpl.categories || [];
+        const catLines = cats.map(c => {
+          const et = normalizeEntryTemplate(c.entryTemplate, c);
+          const cfDesc = (et.customFields || []).map(cf => `"${cf.label}" (${cf.type})`).join(", ");
+          return `- "${c.singular}" (or "${c.id}")${cfDesc ? ` — customFields: ${cfDesc}` : ""}`;
+        }).join("\n");
+
+        const firstCat = cats[0] || { singular: "Person", entryTemplate: createDefaultEntryTemplate({ singular: "Person" }) };
+        const firstEt = normalizeEntryTemplate(firstCat.entryTemplate, firstCat);
+        const sampleCf = {};
+        (firstEt.customFields || []).forEach(cf => {
+          sampleCf[cf.label] = cf.type === "checklist"
+            ? [{ text: "Example item", checked: false }]
+            : (cf.placeholder || "Example value");
+        });
+
+        const exampleObj = {
+          category: firstCat.singular,
+          name: "Entry Name",
+          subtitle: "Brief role or tagline",
+          status: "Active",
+          parent: "Optional Parent Entry Name",
+          summary: "Main markdown description with **bold** and [[WikiLinks]].",
+          appearance: "Visual details or signature traits",
+          notes: "Ongoing clues, theories, or table notes",
+          connections: ["Connected Entry Name"],
+        };
+        if (Object.keys(sampleCf).length) exampleObj.customFields = sampleCf;
+
+        const schemaList = [exampleObj];
+        if (tpl.modules.sessions.enabled) {
+          schemaList.push({
+            kind: "session",
+            number: (state.sessions.length || 0) + 1,
+            title: "Session Title",
+            date: "2026-01-15",
+            summary: "Session recap with [[WikiLinks]]...",
+            notes: ["Quote or encounter 1", "Open quest or task 2"],
+          });
+        }
+
+        return `Convert the notes below into a valid JSON array for The Codex ("${state.title}").\n\nAvailable Categories in this archive:\n${catLines}\n\nReturn ONLY a JSON array matching this structure:\n${JSON.stringify(schemaList, null, 2)}`;
+      }
+
+      // ---- REVIEW QUEUE RENDERING & LIVE CARD PREVIEW ----
+      function renderImportReviewQueue() {
+        const queue = importState.queue;
+        if (!queue.length) return;
+        if (importState.index < 0) importState.index = 0;
+        if (importState.index >= queue.length) importState.index = queue.length - 1;
+
+        const item = queue[importState.index];
+        const approvedCount = queue.filter(i => i.status === "approved").length;
+        const skippedCount = queue.filter(i => i.status === "skipped").length;
+        const pendingCount = queue.filter(i => i.status === "pending").length;
+
+        document.getElementById("importQueueStats").innerHTML = `
+          <span class="font-semibold text-parchment">Card ${importState.index + 1} of ${queue.length}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-hexTeal/15 border border-hexTeal/40 text-hexTeal">✓ ${approvedCount} Approved</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-brass/15 border border-brass/35 text-brassLight">• ${pendingCount} Pending</span>
+          ${skippedCount ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-obsidian border border-brass/20 text-mist">✕ ${skippedCount} Skipped</span>` : ""}`;
+
+        document.getElementById("btnImportQueuePrev").disabled = importState.index <= 0;
+        document.getElementById("btnImportQueueNext").disabled = importState.index >= queue.length - 1;
+
+        // Queue Pill Strip
+        const stripEl = document.getElementById("importQueueStrip");
+        stripEl.innerHTML = queue.map((qItem, idx) => {
+          const active = idx === importState.index;
+          const badgeIcon = qItem.status === "approved" ? "✓" : qItem.status === "skipped" ? "✕" : (qItem.kind === "session" ? "✎" : getCategoryById(qItem.category).icon);
+          const colorCls = qItem.status === "approved"
+            ? "border-hexTeal/50 text-hexTeal bg-hexTeal/10"
+            : qItem.status === "skipped"
+              ? "border-brass/15 text-mist/60 bg-obsidian/40 line-through"
+              : (active ? "border-brassLight/70 text-brassLight bg-slateCard" : "border-brass/25 text-parchment bg-obsidian/70 hover:border-brass/50");
+          return `
+            <button type="button" data-imp-jump="${idx}"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium shrink-0 max-w-[180px] transition ${colorCls} ${active ? "ring-1 ring-hexTeal" : ""}">
+              <span>${escapeHtml(badgeIcon)}</span>
+              <span class="truncate">${escapeHtml(qItem.kind === "session" ? `S${qItem.sessionNumber}: ${qItem.name}` : qItem.name)}</span>
+            </button>`;
+        }).join("");
+
+        stripEl.querySelectorAll("[data-imp-jump]").forEach(btn => {
+          btn.onclick = () => {
+            importState.index = Number(btn.dataset.impJump);
+            renderImportReviewQueue();
+          };
+        });
+
+        // Update Footer Action Buttons
+        const approveBtn = document.getElementById("btnImportApproveItem");
+        const skipBtn = document.getElementById("btnImportSkipItem");
+        const approveAllBtn = document.getElementById("btnImportApproveAll");
+        if (item.status === "approved") {
+          approveBtn.textContent = "✓ Already Imported";
+          approveBtn.disabled = true;
+        } else {
+          approveBtn.textContent = item.duplicateAction === "update" && item.matchedExistingId
+            ? "✓ Update Existing & Next →"
+            : "✓ Approve & Import →";
+          approveBtn.disabled = importState.busy;
+        }
+        skipBtn.disabled = importState.busy || item.status === "approved";
+        approveAllBtn.classList.toggle("hidden", pendingCount <= 1);
+        approveAllBtn.textContent = `✓✓ Approve All ${pendingCount} Remaining`;
+        approveAllBtn.disabled = importState.busy;
+
+        renderImportReviewControls(item);
+        renderImportReviewPreview(item);
+      }
+
+      function renderImportReviewControls(item) {
+        const controlsEl = document.getElementById("importReviewControls");
+        if (!controlsEl || !item) return;
+
+        const tpl = getActiveTemplate();
+        const cats = tpl.categories || [];
+        const isSession = item.kind === "session";
+        const destValue = isSession ? "__session__" : item.category;
+        const matchedExisting = item.matchedExistingId
+          ? (isSession
+            ? state.sessions.find(s => s.id === item.matchedExistingId)
+            : state.entries.find(e => e.id === item.matchedExistingId))
+          : null;
+
+        const missingImgCount = (item.images || []).filter(img => img.sourceType === "missing").length;
+
+        controlsEl.innerHTML = `
+          <!-- Source & Destination Card -->
+          <div class="p-4 rounded-2xl bg-obsidian/65 border border-brass/25 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-brassLight">Card Mapping</span>
+              <span class="text-[10px] font-mono text-mist truncate max-w-[200px]" title="${escapeHtml(item.sourceLabel)}">${escapeHtml(item.sourceLabel)}</span>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-mono uppercase tracking-wider text-mist mb-1">Import As</label>
+              <select id="impDestSelect" class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal">
+                ${tpl.modules.sessions.enabled ? `<option value="__session__" ${destValue === "__session__" ? "selected" : ""}>✎ ${escapeHtml(tpl.modules.sessions.label)} (Session Log)</option>` : ""}
+                ${cats.map(c => `<option value="${escapeHtml(c.id)}" ${destValue === c.id ? "selected" : ""}>${escapeHtml(c.icon)} ${escapeHtml(c.label)} (${escapeHtml(c.singular)})</option>`).join("")}
+              </select>
+            </div>
+
+            ${matchedExisting ? `
+              <div class="p-2.5 rounded-xl bg-brass/15 border border-brass/40 space-y-1.5">
+                <div class="text-[11px] font-semibold text-brassLight">
+                  ⚠ Matching ${isSession ? `Session ${matchedExisting.number}` : `"${escapeHtml(matchedExisting.name)}"`} already exists
+                </div>
+                <select id="impDupAction" class="w-full bg-obsidian arcane-border rounded-lg px-2 py-1 text-xs text-parchment focus:outline-none focus:border-hexTeal">
+                  <option value="update" ${item.duplicateAction === "update" ? "selected" : ""}>Update Existing Record</option>
+                  <option value="create" ${item.duplicateAction === "create" ? "selected" : ""}>Import as Separate Copy</option>
+                </select>
+              </div>` : ""}
+
+            ${isSession ? `
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] font-mono uppercase text-mist mb-1">Session #</label>
+                  <input id="impSessionNum" type="number" min="0" value="${escapeHtml(item.sessionNumber)}"
+                         class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal" />
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-[10px] font-mono uppercase text-mist mb-1">Date (Optional)</label>
+                  <input id="impSessionDate" type="date" value="${escapeHtml(item.sessionDate)}"
+                         class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono uppercase text-mist mb-1">Session Title</label>
+                <input id="impItemName" type="text" value="${escapeHtml(item.name)}"
+                       class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-parchment focus:outline-none focus:border-hexTeal" />
+              </div>` : `
+              <div>
+                <label class="block text-[10px] font-mono uppercase text-mist mb-1">Card Name</label>
+                <input id="impItemName" type="text" value="${escapeHtml(item.name)}"
+                       class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-parchment focus:outline-none focus:border-hexTeal" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-mono uppercase text-mist mb-1">Subtitle / Role</label>
+                  <input id="impItemSubtitle" type="text" value="${escapeHtml(item.subtitle)}" placeholder="Optional..."
+                         class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-mono uppercase text-mist mb-1">Status</label>
+                  <input id="impItemStatus" type="text" value="${escapeHtml(item.entryStatus)}" placeholder="Active, Allied..."
+                         class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-mono uppercase text-mist mb-1">Connections (comma-separated names)</label>
+                <input id="impItemConns" type="text" value="${escapeHtml((item.connectionNames || []).join(", "))}" placeholder="e.g., Saltharbor, Free Wardens"
+                       class="w-full bg-slateDeep arcane-border rounded-lg px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal" />
+              </div>`}
+
+            ${(item.rawTags && item.rawTags.length && !isSession) ? `
+              <div class="pt-1 border-t border-brass/15 space-y-1">
+                <div class="text-[10px] font-mono uppercase text-mist">Detected Notion Tags</div>
+                <div class="flex flex-wrap gap-1">
+                  ${item.rawTags.map(t => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-slateDeep border border-brass/25 text-parchment">${escapeHtml(t)}</span>`).join("")}
+                </div>
+              </div>` : ""}
+          </div>
+
+          <!-- Content Quick-Edit -->
+          <div class="p-4 rounded-2xl bg-obsidian/65 border border-brass/25 space-y-2.5">
+            <label class="block text-[10px] font-mono uppercase tracking-widest text-brassLight">${isSession ? "Session Recap (Markdown)" : "Body / Description (Markdown)"}</label>
+            <textarea id="impItemSummary" rows="6" class="w-full bg-slateDeep arcane-border rounded-xl px-2.5 py-2 text-xs text-parchment focus:outline-none focus:border-hexTeal font-mono">${escapeHtml(item.summary || "")}</textarea>
+            <div>
+              <label class="block text-[10px] font-mono uppercase text-mist mb-1">${isSession ? "Session Notes (one per line)" : "Journal Notes"}</label>
+              <textarea id="impItemNotes" rows="3" class="w-full bg-slateDeep arcane-border rounded-xl px-2.5 py-1.5 text-xs text-parchment focus:outline-none focus:border-hexTeal font-mono">${escapeHtml(item.notes || "")}</textarea>
+            </div>
+          </div>
+
+          <!-- Matched Artwork Checklist -->
+          ${(item.images && item.images.length) ? `
+            <div class="p-4 rounded-2xl bg-obsidian/65 border border-hexTeal/30 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-hexTeal">Attached Images (${item.images.filter(i => i.included && i.url).length}/${item.images.length})</span>
+                ${missingImgCount ? `<span class="text-[10px] text-brassLight">${missingImgCount} not in upload</span>` : ""}
+              </div>
+              <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                ${item.images.map((img, idx) => `
+                  <label class="flex items-center gap-2.5 p-1.5 rounded-lg bg-slateDeep/80 border border-brass/15 text-xs ${img.sourceType === "missing" ? "opacity-55" : "cursor-pointer"}">
+                    <input type="checkbox" data-imp-img-toggle="${idx}" ${img.included && img.url ? "checked" : ""} ${!img.url ? "disabled" : ""}
+                           class="rounded border-brass/50 bg-obsidian text-hexTeal shrink-0" />
+                    ${img.url ? `<img src="${escapeHtml(img.url)}" alt="" class="w-9 h-9 rounded object-cover bg-obsidian shrink-0" />` : `<span class="w-9 h-9 rounded bg-obsidian flex items-center justify-center text-[10px] text-mist shrink-0">?</span>`}
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-parchment text-[11px] font-medium">${escapeHtml(img.origRef || "Image")}</div>
+                      <div class="text-[10px] text-mist">${img.sourceType === "local" ? "Will upload to cloud on approve" : img.sourceType === "external" ? "External URL" : "Local file not included in selection"}</div>
+                    </div>
+                  </label>`).join("")}
+              </div>
+            </div>` : ""}`;
+
+        // Bind Live Form Controls (update preview in place without stealing focus)
+        document.getElementById("impDestSelect").onchange = (e) => {
+          const val = e.target.value;
+          if (val === "__session__") {
+            item.kind = "session";
+          } else {
+            item.kind = "entry";
+            item.category = val;
+          }
+          refreshImportItemDuplicateStatus(item);
+          renderImportReviewQueue();
+        };
+
+        const dupSel = document.getElementById("impDupAction");
+        if (dupSel) {
+          dupSel.onchange = () => {
+            item.duplicateAction = dupSel.value;
+            renderImportReviewQueue();
+          };
+        }
+
+        const nameInp = document.getElementById("impItemName");
+        if (nameInp) {
+          nameInp.oninput = () => {
+            item.name = nameInp.value;
+            renderImportReviewPreview(item);
+          };
+        }
+
+        if (isSession) {
+          document.getElementById("impSessionNum").oninput = (e) => {
+            item.sessionNumber = Number(e.target.value) || 0;
+            renderImportReviewPreview(item);
+          };
+          document.getElementById("impSessionDate").oninput = (e) => {
+            item.sessionDate = e.target.value;
+            renderImportReviewPreview(item);
+          };
+        } else {
+          document.getElementById("impItemSubtitle").oninput = (e) => {
+            item.subtitle = e.target.value;
+            renderImportReviewPreview(item);
+          };
+          document.getElementById("impItemStatus").oninput = (e) => {
+            item.entryStatus = e.target.value;
+            renderImportReviewPreview(item);
+          };
+          document.getElementById("impItemConns").oninput = (e) => {
+            item.connectionNames = e.target.value.split(",").map(s => s.trim()).filter(Boolean);
+            renderImportReviewPreview(item);
+          };
+        }
+
+        document.getElementById("impItemSummary").oninput = (e) => {
+          item.summary = e.target.value;
+          renderImportReviewPreview(item);
+        };
+        document.getElementById("impItemNotes").oninput = (e) => {
+          item.notes = e.target.value;
+          renderImportReviewPreview(item);
+        };
+
+        controlsEl.querySelectorAll("[data-imp-img-toggle]").forEach(chk => {
+          chk.onchange = () => {
+            const idx = Number(chk.dataset.impImgToggle);
+            if (item.images[idx]) item.images[idx].included = chk.checked;
+            renderImportReviewPreview(item);
+          };
+        });
+      }
+
+      function renderImportReviewPreview(item) {
+        const previewEl = document.getElementById("importReviewPreview");
+        if (!previewEl || !item) return;
+
+        const includedImages = (item.images || []).filter(img => img.included && img.url);
+
+        if (item.kind === "session") {
+          const noteLines = String(item.notes || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          previewEl.innerHTML = `
+            <div class="flex items-center justify-between px-1">
+              <span class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-hexTeal">
+                <span class="w-2 h-2 rounded-full bg-hexTeal"></span>
+                <span>Live Session Card Preview</span>
+              </span>
+              <span class="text-[10px] font-mono text-mist">Session #${escapeHtml(item.sessionNumber)}</span>
+            </div>
+
+            <article class="bg-obsidian/80 arcane-border-strong rounded-2xl p-5 shadow-2xl space-y-4">
+              <div class="pb-3 border-b border-brass/20">
+                <div class="flex items-center gap-2 text-[11px] font-mono text-brassLight">
+                  <span class="px-2 py-0.5 rounded bg-brass/15 border border-brass/35">Session ${escapeHtml(item.sessionNumber)}</span>
+                  ${item.sessionDate ? `<span class="text-mist">${escapeHtml(item.sessionDate)}</span>` : ""}
+                </div>
+                <h3 class="font-serif text-xl sm:text-2xl font-bold text-parchment mt-1">${escapeHtml(item.name || "Untitled Session")}</h3>
+              </div>
+
+              ${includedImages.length ? `
+                <div class="grid ${includedImages.length === 1 ? "grid-cols-1 max-w-sm" : "grid-cols-2 sm:grid-cols-3"} gap-2">
+                  ${includedImages.slice(0, 6).map(img => `
+                    <div class="rounded-xl overflow-hidden bg-slateDeep arcane-border">
+                      <img src="${escapeHtml(img.url)}" alt="" class="w-full h-28 object-cover" />
+                    </div>`).join("")}
+                  ${includedImages.length > 6 ? `<div class="col-span-full text-[11px] text-mist font-mono">+ ${includedImages.length - 6} more image(s) included</div>` : ""}
+                </div>` : ""}
+
+              <div class="md-prose text-xs sm:text-sm max-h-80 overflow-y-auto pr-1">
+                ${renderRichMarkdownBlock(item.summary)}
+              </div>
+
+              ${noteLines.length ? `
+                <div class="p-3.5 rounded-xl bg-slateDeep/70 border border-brass/20 space-y-1.5">
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-brass/80">Notes, Encounters &amp; Tasks</div>
+                  <ul class="list-disc pl-5 space-y-1 text-xs text-parchment/95">
+                    ${noteLines.map(ln => `<li>${renderInlineMarkdownWithWiki(ln)}</li>`).join("")}
+                  </ul>
+                </div>` : ""}
+            </article>`;
+          return;
+        }
+
+        // Authentic Entry Card Preview (Respects Active Category's Card Builder Layout)
+        const cat = getCategoryById(item.category);
+        const et = normalizeEntryTemplate(cat.entryTemplate, cat);
+        const badgeBg = hexToRgba(cat.color, 0.14);
+        const badgeBorder = hexToRgba(cat.color, 0.42);
+        const cfVals = item.customFields || {};
+        const cfDefMap = new Map((et.customFields || []).map(d => [d.id, d]));
+
+        const headerBadgesHtml = et.headerBadgeOrder.map(key => {
+          if (key === "core:playerName" && et.showCore.playerName && item.playerName) {
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slateDeep border border-brass/30 text-mist">${escapeHtml(et.coreLabels.playerName || "Player")}: <strong class="text-parchment ml-1">${escapeHtml(item.playerName)}</strong></span>`;
+          }
+          if (key === "core:status" && et.showCore.status && item.entryStatus) {
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slateDeep border border-brass/30 text-brassLight">${escapeHtml(item.entryStatus)}</span>`;
+          }
+          if (key === "core:parent" && et.showCore.parent && item.parentName) {
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-slateDeep border border-hexTeal/35 text-hexTeal"><span class="opacity-75">${escapeHtml(et.coreLabels.parent || "Group")}:</span><span class="font-medium">${escapeHtml(item.parentName)}</span></span>`;
+          }
+          if (key.startsWith("custom:")) {
+            const def = cfDefMap.get(key.slice(7));
+            if (def && def.type === "badge" && typeof cfVals[def.id] === "string" && cfVals[def.id].trim()) {
+              return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-slateDeep border border-brass/30 text-parchment"><span class="font-mono text-mist">${escapeHtml(def.label)}:</span><span class="font-medium">${escapeHtml(cfVals[def.id])}</span></span>`;
+            }
+          }
+          return "";
+        }).filter(Boolean).join("");
+
+        const bodySectionsHtml = et.bodyOrder.map(key => {
+          if (key === "core:summary") {
+            return `<div class="md-prose text-xs sm:text-sm">${renderRichMarkdownBlock(item.summary)}</div>`;
+          }
+          if (key === "core:appearance" && et.showCore.appearance && item.appearance) {
+            return `
+              <div class="p-3.5 rounded-xl bg-slateDeep/65 border border-brass/20 space-y-1">
+                <div class="text-[10px] font-mono uppercase tracking-widest text-brassLight/85">${escapeHtml(et.coreLabels.appearance)}</div>
+                <div class="md-prose text-xs sm:text-sm">${renderRichMarkdownBlock(item.appearance)}</div>
+              </div>`;
+          }
+          if (key === "core:notes" && et.showCore.notes && item.notes) {
+            return `
+              <div class="p-3.5 rounded-xl bg-slateDeep/65 border border-hexTeal/25 space-y-1">
+                <div class="text-[10px] font-mono uppercase tracking-widest text-hexTeal">${escapeHtml(et.coreLabels.notes)}</div>
+                <div class="md-prose text-xs sm:text-sm">${renderRichMarkdownBlock(item.notes)}</div>
+              </div>`;
+          }
+          if (key.startsWith("custom:")) {
+            const def = cfDefMap.get(key.slice(7));
+            const v = def ? cfVals[def.id] : null;
+            if (def && def.type === "richtext" && typeof v === "string" && v.trim()) {
+              return `
+                <div class="p-3.5 rounded-xl bg-slateDeep/65 border border-brass/25 space-y-1">
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-brassLight/90">${escapeHtml(def.label)}</div>
+                  <div class="md-prose text-xs sm:text-sm">${renderRichMarkdownBlock(v)}</div>
+                </div>`;
+            }
+            if (def && def.type === "checklist" && Array.isArray(v) && v.length) {
+              return `
+                <div class="p-3.5 rounded-xl bg-slateDeep/65 border border-hexTeal/25 space-y-1.5">
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-hexTeal">${escapeHtml(def.label)}</div>
+                  <ul class="space-y-1 text-xs">
+                    ${v.map(ci => `<li class="flex items-center gap-2"><input type="checkbox" ${ci.checked ? "checked" : ""} disabled /><span>${escapeHtml(ci.text)}</span></li>`).join("")}
+                  </ul>
+                </div>`;
+            }
+          }
+          return "";
+        }).filter(Boolean).join("");
+
+        previewEl.innerHTML = `
+          <div class="flex items-center justify-between px-1">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-hexTeal">
+              <span class="w-2 h-2 rounded-full bg-hexTeal"></span>
+              <span>Live Card Preview</span>
+            </span>
+            <span class="text-[10px] font-mono text-mist">${escapeHtml(cat.label)}</span>
+          </div>
+
+          <article class="bg-obsidian/80 arcane-border-strong rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="pb-3.5 border-b border-brass/20 space-y-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style="background:${badgeBg}; border:1px solid ${badgeBorder}; color:${escapeHtml(cat.color)};">
+                  <span>${escapeHtml(cat.icon)}</span>
+                  <span>${escapeHtml(cat.singular)}</span>
+                </span>
+                ${headerBadgesHtml}
+              </div>
+              <h2 class="font-serif text-xl sm:text-2xl font-bold text-brassLight leading-tight break-words">${escapeHtml(item.name || "Untitled Entry")}</h2>
+              ${et.showCore.subtitle && item.subtitle ? `<p class="text-xs sm:text-sm text-mist">${escapeHtml(item.subtitle)}</p>` : ""}
+            </div>
+
+            ${includedImages.length ? `
+              <div class="grid ${includedImages.length === 1 ? "grid-cols-1 max-w-sm" : "grid-cols-2 sm:grid-cols-3"} gap-2.5">
+                ${includedImages.slice(0, 6).map(img => `
+                  <div class="rounded-xl overflow-hidden bg-slateDeep arcane-border">
+                    <img src="${escapeHtml(img.url)}" alt="" class="w-full h-36 object-cover" />
+                  </div>`).join("")}
+              </div>` : ""}
+
+            <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
+              ${bodySectionsHtml}
+            </div>
+
+            ${(item.connectionNames && item.connectionNames.length) ? `
+              <div class="space-y-1.5 pt-3 border-t border-brass/20">
+                <div class="text-[10px] font-mono uppercase tracking-widest text-brass/80">Connections (${item.connectionNames.length})</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${item.connectionNames.map(cn => {
+                    const resolved = state.entries.find(e => normalizeName(e.name) === normalizeName(cn));
+                    if (resolved) {
+                      const cm = getCategoryById(resolved.type);
+                      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slateDeep arcane-border text-xs text-parchment"><span style="color:${escapeHtml(cm.color)};">${escapeHtml(cm.icon)}</span><span>${escapeHtml(resolved.name)}</span></span>`;
+                    }
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slateDeep/60 border border-dashed border-brass/35 text-xs text-mist">${escapeHtml(cn)}</span>`;
+                  }).join("")}
+                </div>
+              </div>` : ""}
+          </article>`;
+      }
+
+      async function commitImportItemToArchive(item) {
+        if (!item || item.status === "approved") return true;
+
+        // Upload any included local image files to Supabase artwork bucket first
+        const finalImages = [];
+        for (const img of (item.images || [])) {
+          if (!img.included || !img.url) continue;
+          if (img.sourceType === "local" && img.file) {
+            const uploaded = await uploadImageToSupabase(img.file, "artwork");
+            if (uploaded && uploaded.url) {
+              finalImages.push({ url: uploaded.url, path: uploaded.path || "", caption: img.caption || "" });
+            }
+          } else if (img.sourceType === "external") {
+            finalImages.push({ url: img.url, path: "", caption: img.caption || "" });
+          }
+        }
+
+        const now = new Date().toISOString();
+
+        if (item.kind === "session") {
+          const existing = (item.duplicateAction === "update" && item.matchedExistingId)
+            ? state.sessions.find(s => s.id === item.matchedExistingId)
+            : null;
+          const record = {
+            id: existing ? existing.id : `session-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+            number: Number(item.sessionNumber) || 0,
+            title: (item.name || "").trim() || `Session ${item.sessionNumber}`,
+            date: item.sessionDate || (existing ? (existing.date || "") : ""),
+            summary: item.summary || "",
+            notes: item.notes || "",
+            images: finalImages.length ? finalImages : (existing && Array.isArray(existing.images) ? existing.images : []),
+          };
+          const ok = await saveRecordToBackend(record.id, "session", record);
+          if (!ok) return false;
+          if (existing) Object.assign(existing, record);
+          else state.sessions.push(record);
+          state.sessions.sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
+          item.status = "approved";
+          return true;
+        }
+
+        const existing = (item.duplicateAction === "update" && item.matchedExistingId)
+          ? state.entries.find(e => e.id === item.matchedExistingId)
+          : null;
+        const type = item.category || (getActiveCategories()[0]?.id || "npc");
+        const id = existing ? existing.id : `${type}-${slugify(item.name) || "entry"}-${Date.now().toString(36).slice(-4)}`;
+
+        const parentMatch = item.parentName
+          ? state.entries.find(e => e.id !== id && normalizeName(e.name) === normalizeName(item.parentName))
+          : null;
+        const resolvedConnIds = (item.connectionNames || [])
+          .map(cn => state.entries.find(e => e.id !== id && normalizeName(e.name) === normalizeName(cn))?.id)
+          .filter(Boolean);
+
+        const existingConns = existing && Array.isArray(existing.connections) ? existing.connections : [];
+        const record = {
+          id,
+          type,
+          name: (item.name || "").trim() || "Untitled Entry",
+          subtitle: item.subtitle || "",
+          playerName: item.playerName || "",
+          status: item.entryStatus || "",
+          parentId: parentMatch ? parentMatch.id : (existing ? (existing.parentId || "") : ""),
+          summary: item.summary || "",
+          appearance: item.appearance || "",
+          notes: item.notes || "",
+          connections: Array.from(new Set([...existingConns, ...resolvedConnIds])),
+          customFields: {
+            ...(existing && existing.customFields && typeof existing.customFields === "object" ? existing.customFields : {}),
+            ...(item.customFields || {}),
+          },
+          images: finalImages.length ? finalImages : (existing && Array.isArray(existing.images) ? existing.images : []),
+          createdAt: existing ? (existing.createdAt || now) : now,
+          updatedAt: now,
+        };
+
+        const ok = await saveRecordToBackend(record.id, record.type, record);
+        if (!ok) return false;
+        if (existing) Object.assign(existing, record);
+        else state.entries.push(record);
+        item.status = "approved";
+        return true;
+      }
+
+      function advanceImportQueueToNextPending() {
+        const q = importState.queue;
+        for (let i = importState.index + 1; i < q.length; i++) {
+          if (q[i].status === "pending") {
+            importState.index = i;
+            return true;
+          }
+        }
+        for (let i = 0; i < importState.index; i++) {
+          if (q[i].status === "pending") {
+            importState.index = i;
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function bindImportStudioEvents() {
+        document.getElementById("btnCloseImportStudio").onclick = closeImportStudioModal;
+        document.getElementById("btnImportDoneClose").onclick = () => {
+          closeImportStudioModal();
+          renderAll();
+        };
+        document.getElementById("importStudioModal").onclick = (e) => {
+          if (e.target.id === "importStudioModal") {
+            closeImportStudioModal();
+            renderAll();
+          }
+        };
+
+        document.getElementById("btnImportBackToSource").onclick = () => {
+          revokeImportObjectUrls();
+          importState.stage = "source";
+          importState.queue = [];
+          syncImportStudioUI();
+        };
+
+        document.getElementById("btnImportTabNotion").onclick = () => {
+          importState.tab = "notion";
+          syncImportStudioUI();
+        };
+        document.getElementById("btnImportTabJson").onclick = () => {
+          importState.tab = "json";
+          syncImportStudioUI();
+        };
+
+        // Copy Dynamic AI JSON Schema
+        document.getElementById("btnCopyAiSchema").onclick = () => {
+          const promptText = buildAiSchemaPromptForActiveArchive();
+          if (copyTextToClipboard(promptText)) {
+            showToast("Copied AI JSON schema tailored to this archive!", "success");
+          }
+        };
+
+        // Notion File Browse & Drag-and-Drop
+        const dropZone = document.getElementById("importDropZone");
+        const notionInput = document.getElementById("importNotionFileInput");
+        document.getElementById("btnImportBrowseNotion").onclick = (e) => {
+          e.stopPropagation();
+          notionInput.click();
+        };
+        dropZone.onclick = () => notionInput.click();
+        dropZone.ondragover = (e) => {
+          e.preventDefault();
+          dropZone.classList.add("border-hexTeal", "bg-slateCard/60");
+        };
+        dropZone.ondragleave = () => {
+          dropZone.classList.remove("border-hexTeal", "bg-slateCard/60");
+        };
+        dropZone.ondrop = (e) => {
+          e.preventDefault();
+          dropZone.classList.remove("border-hexTeal", "bg-slateCard/60");
+          if (e.dataTransfer?.files?.length) handleNotionFilesSelected(e.dataTransfer.files);
+        };
+        notionInput.onchange = (e) => {
+          if (e.target.files?.length) handleNotionFilesSelected(e.target.files);
+          e.target.value = "";
+        };
+
+        // Paste Single Notion Markdown
+        document.getElementById("btnParseMarkdownPaste").onclick = () => {
+          const md = document.getElementById("importMarkdownPaste").value.trim();
+          if (!md) {
+            showToast("Paste a Notion Markdown page first.", "error");
+            return;
+          }
+          const item = parseNotionMarkdownFile(md, "Pasted Page.md", new Map());
+          finalizeParsedImportQueue([item]);
+        };
+
+        // JSON File Upload, Example & Parse
+        const jsonInput = document.getElementById("importJsonFileInput");
+        document.getElementById("btnImportBrowseJson").onclick = () => jsonInput.click();
+        jsonInput.onchange = async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          document.getElementById("importJsonInput").value = await file.text();
+        };
+
+        document.getElementById("btnImportLoadJsonExample").onclick = () => {
+          const firstCat = getActiveCategories()[0] || { singular: "Person" };
+          const sample = [
+            {
+              category: firstCat.singular,
+              name: "Example Character",
+              subtitle: "Wandering Cartographer",
+              status: "Active",
+              summary: "Keeps detailed journals of frontier roads and [[Faenic]].",
+              notes: "Met the party at the crossroads tavern.",
+              connections: ["Faenic"],
+            },
+          ];
+          document.getElementById("importJsonInput").value = JSON.stringify(sample, null, 2);
+          document.getElementById("importJsonError").classList.add("hidden");
+        };
+
+        document.getElementById("btnParseJsonInput").onclick = () => {
+          const raw = document.getElementById("importJsonInput").value;
+          const errEl = document.getElementById("importJsonError");
+          errEl.classList.add("hidden");
+          try {
+            const arr = parseRawJsonText(raw);
+            const items = arr.map((obj, idx) => normalizeJsonImportItem(obj, idx)).filter(Boolean);
+            if (!items.length) {
+              errEl.textContent = "No valid entry or session objects found in JSON.";
+              errEl.classList.remove("hidden");
+              return;
+            }
+            finalizeParsedImportQueue(items);
+          } catch (err) {
+            errEl.textContent = `Invalid JSON: ${err.message}`;
+            errEl.classList.remove("hidden");
+          }
+        };
+
+        // Review Queue Navigation & Approval Controls
+        document.getElementById("btnImportQueuePrev").onclick = () => {
+          if (importState.index > 0) {
+            importState.index--;
+            renderImportReviewQueue();
+          }
+        };
+        document.getElementById("btnImportQueueNext").onclick = () => {
+          if (importState.index < importState.queue.length - 1) {
+            importState.index++;
+            renderImportReviewQueue();
+          }
+        };
+
+        document.getElementById("btnImportSkipItem").onclick = () => {
+          const item = importState.queue[importState.index];
+          if (!item || item.status === "approved") return;
+          item.status = "skipped";
+          advanceImportQueueToNextPending();
+          renderImportReviewQueue();
+        };
+
+        document.getElementById("btnImportApproveItem").onclick = async () => {
+          const item = importState.queue[importState.index];
+          if (!item || importState.busy) return;
+          importState.busy = true;
+          const btn = document.getElementById("btnImportApproveItem");
+          btn.disabled = true;
+          btn.textContent = "Importing...";
+
+          const ok = await commitImportItemToArchive(item);
+          importState.busy = false;
+          if (!ok) {
+            renderImportReviewQueue();
+            return;
+          }
+
+          showToast(`Imported "${item.name}"!`, "success");
+          const hasMore = advanceImportQueueToNextPending();
+          renderAll();
+          if (hasMore) {
+            renderImportReviewQueue();
+          } else {
+            renderImportReviewQueue();
+            showToast("All queued cards processed!", "success");
+          }
+        };
+
+        document.getElementById("btnImportApproveAll").onclick = async () => {
+          if (importState.busy) return;
+          const pending = importState.queue.filter(i => i.status === "pending");
+          if (!pending.length) return;
+
+          importState.busy = true;
+          const btnAll = document.getElementById("btnImportApproveAll");
+          let done = 0;
+          for (const item of pending) {
+            btnAll.textContent = `Importing ${done + 1} / ${pending.length}...`;
+            const ok = await commitImportItemToArchive(item);
+            if (!ok) break;
+            done++;
+          }
+          importState.busy = false;
+          renderAll();
+          renderImportReviewQueue();
+          showToast(`Imported ${done} card${done === 1 ? "" : "s"} into your archive!`, "success");
+        };
+      }
+
+      // =========================================================================
       // 18. BOOTSTRAP
       // =========================================================================
       function boot() {
@@ -10491,13 +12065,14 @@
           "entryModal", "sessionModal", "scratchModal", "unlockModal",
           "createProjectModal", "campaignSettingsModal", "appearanceModal", "layoutEditorModal",
           "atlasMapModal", "atlasPinModal", "timelineModal", "timelineEventModal",
-          "imageLightboxModal", "wikiLinkPicker"
+          "importStudioModal", "imageLightboxModal", "wikiLinkPicker"
         ].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.add("hidden");
         });
         bindStaticEvents();
         bindTimelineModalEvents();
+        bindImportStudioEvents();
         installStep2AHooks();
         loadInitialData();
       }
